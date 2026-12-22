@@ -1,0 +1,8 @@
+.DS_Store
+node_modules/
+.env
+.env.*
+*.log
+
+# Reference photo, kept local
+IMG_9906.jpg

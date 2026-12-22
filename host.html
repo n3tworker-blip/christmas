@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holiday Movie Trivia: Host</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="host">
+<header class="bar">
+  <strong>Holiday Movie Trivia</strong>
+  <span id="roundLabel"></span>
+  <span id="roomLabel"></span>
+</header>
+<p id="notice" class="notice" role="status" hidden></p>
+
+<main>
+  <section id="lobby" class="lobby">
+    <div class="panel join">
+      <h1>Scan to join</h1>
+      <div id="qr" class="qr"><p>Opening the room…</p></div>
+      <p class="code">Room <b id="roomCode"></b></p>
+      <p id="joinUrl" class="url"></p>
+    </div>
+    <div class="panel">
+      <h2>Teams <span id="teamCount"></span></h2>
+      <ul id="teamList" class="teams"></ul>
+      <p id="noTeams" class="muted">Waiting for the first team.</p>
+      <div class="settings">
+        <label>Movies <input id="setRounds" type="number" min="1"></label>
+        <label>Seconds between clues <input id="setInterval" type="number" min="2" max="60"></label>
+        <label>Seconds after last clue <input id="setFinal" type="number" min="3" max="120"></label>
+      </div>
+      <button id="start" class="primary" disabled>Start game</button>
+    </div>
+  </section>
+
+  <section id="round" class="round" hidden>
+    <div class="puzzle">
+      <img id="scene" alt="Picture hinting at a movie">
+      <div class="clues">
+        <h1>Name the movie</h1>
+        <ol id="clues"></ol>
+        <div class="worth"><b id="worth"></b> points now</div>
+      </div>
+    </div>
+    <div class="timer"><i id="timerFill"></i></div>
+    <div class="row">
+      <span id="solvedCount"></span>
+      <button id="endRound">End round</button>
+    </div>
+  </section>
+
+  <section id="reveal" class="reveal" hidden>
+    <div class="panel">
+      <p class="muted">The movie was</p>
+      <h1 id="answer"></h1>
+      <img id="revealScene" alt="">
+    </div>
+    <div class="panel">
+      <h2>Leaderboard</h2>
+      <ol id="board" class="board"></ol>
+      <button id="next" class="primary">Next movie</button>
+    </div>
+  </section>
+
+  <section id="final" class="final" hidden>
+    <div class="panel">
+      <p class="muted">Final standings</p>
+      <h1 id="winner"></h1>
+      <ol id="finalBoard" class="board"></ol>
+      <button id="again" class="primary">Play again with these teams</button>
+    </div>
+  </section>
+</main>
+<script src="vendor/peerjs.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script type="module" src="js/snow.js"></script>
+<script type="module" src="js/host.js"></script>
+</body>
+</html>

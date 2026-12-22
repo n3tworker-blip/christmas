@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Tests</title><link rel="icon" href="data:,">
+<style>body{font:16px system-ui;margin:1rem}iframe{border:1px solid #999}#host{width:1280px;height:720px}.p{width:390px;height:640px}</style></head>
+<body><h1 id="status">Running…</h1><pre id="log"></pre><div id="frames"></div>
+<script type="module">
+// Three independent parts. ?part=rules, ?part=game or ?part=reconnect runs just one, so they
+// can run side by side in separate browser profiles. No part means all of them in turn.
+// The last two use one real host page and two real phone pages over the network.
+import { isCorrect, cluesShown, pointsFor, roundLengthMs, rankTeams } from '../js/game.js';
+const log = (t) => { document.getElementById('log').textContent += t + '\n'; };
+let failed = 0;
+const check = (name, ok) => { if (!ok) failed++; log(`${ok ? 'ok  ' : 'FAIL'} ${name}`); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(name, fn, ms = 15000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { try { if (fn()) { check(name, true); return; } } catch {} await sleep(50); }
+  check(name, false); throw new Error(`Timed out: ${name}`);
+}
+async function frame(src, cls) {
+  const f = document.createElement('iframe');
+  f.src = src; f.className = cls; if (cls === 'host') f.id = 'host';
+  document.getElementById('frames').append(f);
+  await new Promise((r) => { f.onload = r; });
+  return f;
+}
+const at = (f, id) => f.contentDocument.getElementById(id);
+const text = (f, id) => at(f, id).textContent;
+const submit = (f, form) => at(f, form).requestSubmit();
+const answer = (f, t) => { at(f, 'guess').value = t; submit(f, 'guessForm'); };
+
+async function rules() {
+  const movies = await (await fetch('../data/movies.json')).json();
+  const m = movies[0];
+  for (const g of ['Christmas Vacation', 'christmas vacation!', "National Lampoon's Christmas Vacation", 'Chrismas Vacaton']) check(`accepts "${g}"`, isCorrect(g, m));
+  for (const g of ['', 'the', 'Vacation', 'Christmas', 'White Christmas']) check(`rejects "${g}"`, !isCorrect(g, m));
+  check('sequels stay distinct', !isCorrect('Home Alone', { title: 'Home Alone 2' }) && !isCorrect('Home Alone 3', { title: 'Home Alone 2' }));
+  check('short titles must be exact', !isCorrect('Elk', { title: 'Elf' }) && isCorrect('elf', { title: 'Elf' }));
+  check('points fall 1000 to 200', [0, 1, 2, 3, 4].map((n) => pointsFor(n, 4)).join() === '1000,800,600,400,200');
+  check('clues arrive on time', cluesShown(3999, 4, 4) === 0 && cluesShown(4000, 4, 4) === 1 && cluesShown(99999, 4, 4) === 4);
+  check('round lasts 30 seconds', roundLengthMs(4, { clueInterval: 4, finalSeconds: 14 }) === 30000);
+  check('ties share a rank', rankTeams([{ name: 'a', score: 5 }, { name: 'b', score: 9 }, { name: 'c', score: 9 }]).map((t) => t.rank).join() === '1,1,3');
+  for (const x of movies) {
+    check(`${x.id} has clues and an image`, x.clues.length > 0 && (await fetch(`../images/${x.image}`)).ok);
+    const words = x.title.toLowerCase().match(/[a-z]{4,}/g) || [];
+    check(`${x.id} clues avoid title words`, !words.some((w) => x.clues.join(' ').toLowerCase().includes(w)));
+  }
+}
+
+async function setUp() {
+  document.getElementById('frames').replaceChildren();
+  localStorage.removeItem('holiday-trivia-team');
+  sessionStorage.removeItem('holiday-trivia-host');
+  const host = await frame('../host.html', 'host');
+  await until('host opens a room', () => host.contentDocument.querySelector('#qr svg'));
+  const room = text(host, 'roomCode');
+  // Load both phones before either joins, because they share this browser's storage.
+  const [p1, p2] = await Promise.all([1, 2].map(() => frame(`../index.html?room=${room}`, 'p')));
+  at(p1, 'name').value = 'Reindeer'; submit(p1, 'joinForm');
+  await until('first team joins', () => text(host, 'teamCount') === '1');
+  return { host, p1, p2 };
+}
+const setting = (host, id, value) => { at(host, id).value = value; at(host, id).dispatchEvent(new Event('change')); };
+async function reload(f) {
+  const loaded = new Promise((r) => { f.onload = r; });
+  f.contentWindow.location.reload();
+  await loaded;
+}
+async function secondJoins(host, p2, name) {
+  at(p2, 'name').value = name; submit(p2, 'joinForm');
+  await until('second team joins', () => text(host, 'teamCount') === '2');
+  setting(host, 'setRounds', 1);
+}
+const canAnswer = (...phones) => phones.every((p) => !at(p, 'play').hidden && text(p, 'playWorth'));
+
+async function game() {
+  const { host, p1, p2 } = await setUp();
+  at(p2, 'name').value = 'reindeer'; submit(p2, 'joinForm');
+  await until('duplicate name is refused', () => text(p2, 'joinError').includes('taken'));
+  await secondJoins(host, p2, 'Elves <b>');
+  check('names are not treated as HTML', !host.contentDocument.querySelector('#teamList b'));
+  setting(host, 'setInterval', 3);
+  at(host, 'start').click();
+  await until('phones can answer', () => canAnswer(p1, p2));
+  check('no clues at first', at(host, 'clues').children.length === 0);
+  answer(p1, 'Die Hard');
+  await until('wrong answer gets feedback', () => text(p1, 'feedback').includes('Die Hard'));
+  answer(p1, 'christmas vacation');
+  await until('early answer earns 1000', () => text(p1, 'waitTitle').includes('+1000'));
+  await until('last clue appears', () => at(host, 'clues').children.length === 4);
+  if (location.hash === '#pause') { document.title = 'shot'; await sleep(2000); }
+  answer(p2, 'Chrismas Vacation');
+  await until('round ends once everyone has it', () => !at(host, 'reveal').hidden);
+  check('late answer earns 200', text(host, 'board').includes('+200'));
+  await until('phone shows the title', () => text(p2, 'waitText').includes('Lampoon'));
+  at(host, 'next').click();
+  await until('winner is announced', () => text(host, 'winner') === 'Reindeer wins!' && text(p1, 'waitTitle') === 'You won!');
+}
+
+async function reconnect() {
+  const { host, p1, p2 } = await setUp();
+  await secondJoins(host, p2, 'Elves');
+  setting(host, 'setInterval', 5);
+  at(host, 'start').click();
+  await until('phones can answer', () => canAnswer(p1, p2));
+  answer(p1, 'christmas vacation');
+  await until('first team is right', () => text(p1, 'waitTitle').includes('Correct'));
+  await reload(p2);
+  await until('phone rejoins mid-round after a refresh', () => canAnswer(p2));
+  check('a dropped phone does not end the round', !at(host, 'round').hidden);
+  check('rejoining keeps the same team', host.contentDocument.querySelectorAll('#teamList li').length === 2);
+  answer(p2, 'christmas vacation');
+  await until('rejoined phone can still score', () => !at(host, 'reveal').hidden);
+  at(host, 'next').click();
+  await until('final standings', () => text(host, 'winner') !== '');
+  const winner = text(host, 'winner');
+  await reload(host);
+  await until('host refresh keeps the scores', () => text(host, 'winner') === winner);
+  await until('host reopens the same room', () => host.contentDocument.querySelector('#qr svg'), 30000);
+  at(host, 'again').click();
+  await until('both phones reconnect by themselves', () => text(p1, 'waitTitle') === 'Get ready!' && text(p2, 'waitTitle') === 'Get ready!', 30000);
+}
+
+const parts = { rules, game, reconnect };
+const only = new URLSearchParams(location.search).get('part');
+try {
+  for (const name of only ? [only] : Object.keys(parts)) { log(`-- ${name}`); await parts[name](); }
+} catch (error) { failed++; log(String(error)); }
+localStorage.removeItem('holiday-trivia-team');
+document.getElementById('status').textContent = failed ? `${failed} failed` : 'All passed';
+document.title = failed ? 'FAILED' : 'PASSED';
+</script></body></html>

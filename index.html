@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holiday Movie Trivia</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="phone">
+<p id="notice" class="notice" role="status" hidden></p>
+<main>
+  <section id="join" class="panel">
+    <h1>Holiday Movie Trivia</h1>
+    <form id="joinForm">
+      <label>Room code
+        <input id="room" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" required></label>
+      <label>Team name
+        <input id="name" maxlength="24" autocomplete="off" required></label>
+      <button id="joinButton" class="primary">Join game</button>
+      <p id="joinError" class="error" role="alert"></p>
+    </form>
+    <p class="muted">Running the game? <a href="host.html">Open the host screen</a></p>
+  </section>
+
+  <section id="wait" class="panel" hidden>
+    <p class="muted">You're in, <b class="teamName"></b></p>
+    <h1 id="waitTitle"></h1>
+    <p id="waitText"></p>
+  </section>
+
+  <section id="play" class="panel" hidden>
+    <p class="muted"><span id="playRound"></span> · <b class="teamName"></b></p>
+    <h1 id="playWorth"></h1>
+    <form id="guessForm">
+      <label>Your answer
+        <input id="guess" maxlength="80" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"></label>
+      <button class="primary">Send answer</button>
+      <p id="feedback" class="error" role="status"></p>
+    </form>
+  </section>
+</main>
+<script src="vendor/peerjs.min.js"></script>
+<script type="module" src="js/snow.js"></script>
+<script type="module" src="js/player.js"></script>
+</body>
+</html>
