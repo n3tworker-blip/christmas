@@ -80,13 +80,27 @@ input, select { font: inherit; color: var(--ink); background: #fff; border: 2px 
 .timer { height: 14px; background: #0006; border-radius: 7px; overflow: hidden; }
 .timer i { display: block; height: 100%; background: var(--gold); }
 .row { display: flex; justify-content: space-between; align-items: center; font-size: 1.3rem; }
+.reveal { grid-template-columns: 2fr 3fr; }
+.reveal .answer h1 { font-size: clamp(1.6rem, 2.6vw, 3rem); }
 .reveal img { width: 100%; max-height: 50vh; object-fit: cover; border-radius: 12px; margin-top: 1rem; }
 .final { display: grid; place-items: center; } .final .panel { width: min(100%, 800px); text-align: center; }
 .board { list-style: none; padding: 0; font-size: 1.4rem; text-align: left; max-height: 50vh; overflow: auto; }
 .board li { display: grid; grid-template-columns: 2.5rem 1fr auto 5rem; gap: .8rem; padding: .5rem .25rem; border-bottom: 1px solid #d9d2be; font-variant-numeric: tabular-nums; }
+.board .leader { background: #f2c14e55; border-radius: 8px; font-weight: 700; }
+.reveal .board { font-size: clamp(1.4rem, 2vw, 2.4rem); }
+.reveal .board li { padding: .5rem .75rem; }
 .board span:nth-child(2) { overflow-wrap: anywhere; }
 .board span:nth-child(3) { color: #1c7a4c; font-weight: 600; } .board span:last-child { text-align: right; font-weight: 700; }
-@media (max-width: 800px) { .lobby, .reveal, .puzzle { grid-template-columns: 1fr; } }
+@media (max-width: 800px) {
+  .lobby, .reveal, .puzzle { grid-template-columns: 1fr; }
+  .reveal img { max-height: 22vh; margin-top: .5rem; }
+}
+
+#restart { font-size: 1rem; padding: .3rem .8rem; margin-left: .6rem; }
+dialog { border: 0; max-width: 30rem; }
+dialog::backdrop { background: #07130fcc; }
+dialog form { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+.plain { background: #d9d2be; font-size: 1.2rem; }
 
 /* Phone */
 .phone main { flex: 1; display: grid; align-items: start; padding: 1.2rem; width: min(100%, 520px); margin: 0 auto; }
@@ -94,6 +108,8 @@ input, select { font: inherit; color: var(--ink); background: #fff; border: 2px 
 .phone form { display: grid; gap: 1rem; margin-bottom: 1rem; }
 .phone label { display: grid; gap: .3rem; font-weight: 600; }
 .phone input { width: 100%; font-size: 1.3rem; font-weight: 400; }
+.phone .board { font-size: 1.1rem; }
+.phone .board li { grid-template-columns: 1.6rem 1fr auto 3.5rem; padding: .4rem; }
 #room { text-transform: uppercase; letter-spacing: .15em; }
 
 @media (prefers-reduced-motion: reduce) { .lights i, .clues li, .flame { animation: none; } }

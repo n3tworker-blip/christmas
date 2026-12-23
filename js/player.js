@@ -71,9 +71,20 @@ function leave(text) {
   show('join');
 }
 
-function wait(title, text) {
+function wait(title, text, scores = []) {
   $('waitTitle').textContent = title;
   $('waitText').textContent = text;
+  $('phoneBoard').hidden = !scores.length;
+  $('phoneBoard').replaceChildren(...scores.map((team) => {
+    const item = document.createElement('li');
+    item.classList.toggle('leader', team.rank === 1 && team.score > 0);
+    item.append(...[team.rank, team.name, team.roundPoints ? `+${team.roundPoints}` : '', team.score].map((value) => {
+      const cell = document.createElement('span');
+      cell.textContent = value;
+      return cell;
+    }));
+    return item;
+  }));
   show('wait');
 }
 
@@ -83,8 +94,8 @@ function draw(s) {
   if (s.phase === 'lobby') wait('Get ready!', 'Watch the big screen. The game starts soon.');
   else if (s.phase === 'loading') wait('Next movie coming up', 'Eyes on the big screen.');
   else if (s.phase === 'reveal') {
-    wait(s.roundPoints ? `+${s.roundPoints} points!` : 'No points this time', `It was ${s.title}. You have ${standing}.`);
-  } else if (s.phase === 'final') wait(s.rank === 1 && s.score ? 'You won!' : 'Game over', `You finished with ${standing}.`);
+    wait(s.roundPoints ? `+${s.roundPoints} points!` : 'No points this time', `It was ${s.title}. You have ${standing}.`, s.scores);
+  } else if (s.phase === 'final') wait(s.rank === 1 && s.score ? 'You won!' : 'Game over', `You finished with ${standing}.`, s.scores);
   else if (s.roundPoints) wait(`Correct! +${s.roundPoints}`, 'Waiting for the other teams.');
   else {
     if (round !== s.round) {

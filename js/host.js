@@ -37,6 +37,7 @@ if (state.phase === 'round' || state.phase === 'loading') {
 let startedAt = 0;
 let shown = 0;
 let ticker = null;
+let run = 0; // goes up with every round start and restart, so a slow picture cannot start an abandoned round
 let table = null; // Santa's table, drawn the first time it is needed
 
 const net = createHost(state.room, {
@@ -166,6 +167,7 @@ function roundLength() {
 }
 
 async function startRound() {
+  const thisRun = ++run;
   state.teams.forEach((t) => { t.roundPoints = 0; });
   planRound();
   shown = 0;
@@ -178,6 +180,7 @@ async function startRound() {
   let loaded = false;
   try { await scene.decode(); loaded = true; notice(''); }
   catch { notice(`Could not load images/${movie().image}`); }
+  if (thisRun !== run) return;
   startedAt = Date.now();
   shown = shownAt(0);
   state.phase = 'round';
@@ -222,7 +225,11 @@ function next() {
   }
 }
 
-function playAgain() {
+/** Back to the lobby with the same teams, scores at zero, and a new movie order. */
+function newGame() {
+  run++;
+  clearInterval(ticker);
+  table?.stop();
   state.teams.forEach((t) => { t.score = 0; t.roundPoints = 0; });
   state.index = 0;
   state.order = shuffle(state.order);
@@ -239,6 +246,8 @@ function render() {
   for (const id of ['lobby', 'round', 'reveal', 'final']) $(id).hidden = id !== visible;
   $('roomLabel').textContent = `Room ${state.room}`;
   $('roundLabel').textContent = state.phase === 'final' ? '' : `Movie ${state.index + 1} of ${state.settings.rounds}`;
+  // Nothing to restart before the first round, and the final screen has its own button.
+  $('restart').hidden = state.phase === 'final' || (state.phase === 'lobby' && state.index === 0 && !state.plan.length);
   if (visible === 'lobby') renderLobby();
   if (visible === 'round') renderRound();
   if (visible === 'reveal') renderReveal();
@@ -304,6 +313,7 @@ function renderRound() {
 function board() {
   return standings().map((team) => {
     const item = document.createElement('li');
+    item.classList.toggle('leader', team.rank === 1 && team.score > 0);
     const cells = [team.rank, team.name, team.roundPoints ? `+${team.roundPoints}` : '', team.score];
     item.append(...cells.map((text) => {
       const cell = document.createElement('span');
@@ -317,6 +327,7 @@ function board() {
 function renderReveal() {
   $('answer').textContent = movie().title;
   $('revealScene').src = `images/${movie().image}`;
+  $('boardLabel').textContent = `After movie ${state.index + 1} of ${state.settings.rounds}`;
   $('board').replaceChildren(...board());
   $('next').textContent = state.index + 1 >= state.settings.rounds ? 'Show final standings' : 'Next movie';
 }
@@ -331,6 +342,8 @@ function renderFinal() {
 /** Phones only learn what they need. The title goes out at the reveal, clues never do. */
 function sendStates() {
   const ranked = standings();
+  const scores = ['reveal', 'final'].includes(state.phase)
+    ? ranked.map(({ rank, name, roundPoints, score }) => ({ rank, name, roundPoints, score })) : [];
   for (const team of ranked) {
     if (team.clientId === null) continue;
     net.send(team.clientId, {
@@ -344,6 +357,7 @@ function sendStates() {
       rank: team.rank,
       teams: ranked.length,
       title: state.phase === 'reveal' ? movie().title : '',
+      scores,
     });
   }
 }
@@ -370,6 +384,8 @@ $('setFinal').onchange = (e) => { state.settings.finalSeconds = clamp(e.target.v
 $('start').onclick = startRound;
 $('endRound').onclick = endRound;
 $('next').onclick = next;
-$('again').onclick = playAgain;
+$('again').onclick = newGame;
+$('restart').onclick = () => { $('restartDialog').returnValue = ''; $('restartDialog').showModal(); };
+$('restartDialog').onclose = () => { if ($('restartDialog').returnValue === 'restart') newGame(); };
 
 render();

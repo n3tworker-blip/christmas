@@ -15,8 +15,10 @@ Items marked _(proposed)_ are built as described but have not been confirmed.
    - **Clues:** the image appears alone for 8 seconds, then a new clue appears every 4 seconds. Clues go from hardest to easiest.
    - **Puzzle:** Santa sits at a holiday table, putting together a jigsaw of the image. One piece is in place at the start, and he adds another every 7 seconds. There are no clues and no countdown.
 5. Teams type their guess on their phones at any time during the round.
-6. The round ends with the movie title, who got it, and the leaderboard.
+6. The round ends with the movie title, who got it, and the leaderboard. Phones show the leaderboard too.
 7. After the last movie, the final standings are shown.
+
+The host can press **Restart game** at any time. After a confirmation, scores go back to zero, the movies are reshuffled, and the teams stay connected.
 
 ## Round timing and scoring
 
@@ -52,7 +54,7 @@ Pieces are cut and placed in a different random order each round. Each one lands
 
 Proposed rules:
 
-- There are never more than two rounds of the same type in a row.
+- There is always a puzzle within the first two rounds, and never more than two rounds of the same type in a row.
 - Teams can keep guessing until they are right. Wrong guesses cost nothing.
 - Points depend on when the server receives the answer, not on the phone's clock.
 - Matching ignores capitalization, punctuation, and a leading "The" or "A". It accepts small typos and listed alternate titles.
@@ -146,7 +148,11 @@ python3 -m http.server 8000
 ```
 
 - Host screen: <http://localhost:8000/host.html>. Phones cannot open a localhost address, so use another browser window as a player.
-- Tests: <http://localhost:8000/tests/> checks the rules, then plays full games with a real host page and two phone pages. It needs internet access. Add `?part=rules`, `?part=game`, `?part=puzzle`, or `?part=reconnect` to run one part.
+- Tests: <http://localhost:8000/tests/> checks the rules, then plays full games with a real host page and two phone pages. It needs internet access. Add `?part=rules`, `?part=game`, `?part=puzzle`, `?part=reconnect`, or `?part=restart` to run one part.
+
+## Publishing changes
+
+Browsers keep old copies of scripts and styles for a while. When any file in `js/` or `css/` changes, change every `?v=` value in `host.html` and `index.html` to a new one so everyone gets matching files.
 
 ## Open questions
 

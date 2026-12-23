@@ -5,13 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Holiday Movie Trivia: Host</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=20261223-2">
+<script type="importmap">
+{ "imports": {
+  "./js/net.js": "./js/net.js?v=20261223-2",
+  "./js/game.js": "./js/game.js?v=20261223-2",
+  "./js/puzzle.js": "./js/puzzle.js?v=20261223-2",
+  "./js/santa.js": "./js/santa.js?v=20261223-2"
+} }
+</script>
 </head>
 <body class="host">
 <header class="bar">
   <strong>Holiday Movie Trivia</strong>
   <span id="roundLabel"></span>
-  <span id="roomLabel"></span>
+  <span><span id="roomLabel"></span> <button id="restart" hidden>Restart game</button></span>
 </header>
 <p id="notice" class="notice" role="status" hidden></p>
 
@@ -61,13 +69,14 @@
   </section>
 
   <section id="reveal" class="reveal" hidden>
-    <div class="panel">
+    <div class="panel answer">
       <p class="muted">The movie was</p>
       <h1 id="answer"></h1>
       <img id="revealScene" alt="">
     </div>
     <div class="panel">
-      <h2>Leaderboard</h2>
+      <h1>Leaderboard</h1>
+      <p id="boardLabel" class="muted"></p>
       <ol id="board" class="board"></ol>
       <button id="next" class="primary">Next movie</button>
     </div>
@@ -82,9 +91,18 @@
     </div>
   </section>
 </main>
+
+<dialog id="restartDialog" class="panel">
+  <h2>Restart the game?</h2>
+  <p>All scores go back to zero and the movies are reshuffled. Teams stay connected.</p>
+  <form method="dialog">
+    <button value="cancel" class="plain" autofocus>Keep playing</button>
+    <button value="restart" class="primary">Restart game</button>
+  </form>
+</dialog>
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script type="module" src="js/snow.js"></script>
-<script type="module" src="js/host.js"></script>
+<script type="module" src="js/snow.js?v=20261223-2"></script>
+<script type="module" src="js/host.js?v=20261223-2"></script>
 </body>
 </html>
