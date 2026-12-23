@@ -17,7 +17,7 @@ const state = {
   phase: saved?.phase || 'lobby',
   index: saved?.index || 0,
   settings: {
-    rounds: movies.length, mode: 'mix', firstClue: 8, clueInterval: 4, pieceInterval: 7, finalSeconds: 14,
+    rounds: movies.length, mode: 'mix', firstClue: 8, clueInterval: 4, pieceInterval: 4, finalSeconds: 14,
     ...saved?.settings,
   },
   order: savedOrder(), // which movie each round uses, as positions in the movie list

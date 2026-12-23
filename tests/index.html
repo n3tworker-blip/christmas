@@ -30,12 +30,12 @@ const submit = (f, form) => at(f, form).requestSubmit();
 const answer = (f, t) => { at(f, 'guess').value = t; submit(f, 'guessForm'); };
 
 function puzzleRules() {
-  const settings = { pieceInterval: 7, finalSeconds: 14 };
-  check('one piece at first, then one every 7 seconds', [0, 6999, 7000, 13999, 14000, 76999, 77000, 999999].map((ms) => piecesShown(ms, 12, settings)).join() === '1,1,2,2,3,11,12,12');
+  const settings = { pieceInterval: 4, finalSeconds: 14 };
+  check('one piece at first, then one every 4 seconds', [0, 3999, 4000, 7999, 8000, 43999, 44000, 999999].map((ms) => piecesShown(ms, 12, settings)).join() === '1,1,2,2,3,11,12,12');
   const points = Array.from({ length: PIECES }, (_, i) => puzzlePoints(i + 1, PIECES));
   check('puzzle points fall 1000 to 200', points[0] === 1000 && points.at(-1) === 200);
   check('puzzle points fall evenly', points.slice(1).every((p, i) => Math.abs(points[i] - p - 800 / 11) <= 1));
-  check('puzzle round lasts 91 seconds', puzzleLengthMs(12, settings) === 91000);
+  check('puzzle round lasts 58 seconds', puzzleLengthMs(12, settings) === 58000);
 
   check('round type can be fixed', chooseRoundType('clues', ['clues', 'clues']) === 'clues' && chooseRoundType('puzzle', ['puzzle', 'puzzle']) === 'puzzle');
   check('a puzzle comes within two rounds', chooseRoundType('mix', ['clues'], () => 0.1) === 'puzzle' && chooseRoundType('mix', ['clues'], () => 0.9) === 'puzzle');
@@ -149,7 +149,7 @@ async function game() {
 
 async function puzzle() {
   const { host, p1, p2 } = await setUp();
-  check('defaults to a mix with 7 seconds between pieces', at(host, 'setMode').value === 'mix' && at(host, 'setPiece').value === '7');
+  check('defaults to a mix with 4 seconds between pieces', at(host, 'setMode').value === 'mix' && at(host, 'setPiece').value === '4');
   await secondJoins(host, p2, 'Elves');
   setting(host, 'setMode', 'puzzle');
   setting(host, 'setPiece', 3);

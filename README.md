@@ -13,7 +13,7 @@ Items marked _(proposed)_ are built as described but have not been confirmed.
 3. The host starts the game. Movies come up in a new random order each game, with no repeats.
 4. Each round is one of two types, picked at random:
    - **Clues:** the image appears alone for 8 seconds, then a new clue appears every 4 seconds. Clues go from hardest to easiest.
-   - **Puzzle:** Santa sits at a holiday table, putting together a jigsaw of the image. One piece is in place at the start, and he adds another every 7 seconds. There are no clues and no countdown.
+   - **Puzzle:** Santa sits at a holiday table, putting together a jigsaw of the image. One piece is in place at the start, and he adds another every 4 seconds. There are no clues and no countdown.
 5. Teams type their guess on their phones at any time during the round.
 6. The round ends with the movie title, who got it, and the leaderboard. Phones show the leaderboard too.
 7. After the last movie, the final standings are shown.
@@ -37,16 +37,16 @@ The 4-second interval and four clues come from the original idea. The points and
 
 ### Puzzle round
 
-The first piece and the 7-second interval come from the original idea. The 12 pieces (4 across, 3 down), the points, and the end time are proposed.
+The first piece comes from the original idea, and the 4-second interval was chosen by the project owner. The 12 pieces (4 across, 3 down), the points, and the end time are proposed.
 
 | Time | On screen | Points for a correct answer _(proposed)_ |
 | --- | --- | --- |
 | 0s | 1 piece | 1000 |
-| 7s | 2 pieces | 927 |
-| 14s | 3 pieces | 855 |
-| … | One more piece every 7 seconds | About 73 fewer each time |
-| 77s | All 12 pieces | 200 |
-| 91s | Round ends, answer revealed | 0 |
+| 4s | 2 pieces | 927 |
+| 8s | 3 pieces | 855 |
+| … | One more piece every 4 seconds | About 73 fewer each time |
+| 44s | All 12 pieces | 200 |
+| 58s | Round ends, answer revealed | 0 |
 
 Pieces are cut and placed in a different random order each round. Each one lands just as the points drop.
 
