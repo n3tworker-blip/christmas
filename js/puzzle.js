@@ -21,6 +21,8 @@ export function seeded(seed) {
 /** 'clues' or 'puzzle' for the next round, given the types already played. */
 export function chooseRoundType(mode, played, random = Math.random) {
   if (mode === 'clues' || mode === 'puzzle') return mode;
+  // Everyone should meet Santa early: a game that opens with clues has a puzzle next.
+  if (played.length === 1 && played[0] === 'clues') return 'puzzle';
   const recent = played.slice(-MAX_STREAK);
   if (recent.length === MAX_STREAK && recent.every((type) => type === recent[0])) {
     return recent[0] === 'clues' ? 'puzzle' : 'clues';
