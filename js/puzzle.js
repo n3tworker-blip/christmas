@@ -4,6 +4,7 @@ import { MAX_POINTS, pointsFor } from './game.js';
 export const COLS = 4;
 export const ROWS = 3;
 export const PIECES = COLS * ROWS;
+export const PIECE_SECONDS = 4; // between pieces, the same in every game
 export const MAX_STREAK = 2; // never more than this many rounds of one type in a row
 export const TYPES = ['clues', 'puzzle', 'paint'];
 export const MODES = ['mix', ...TYPES];
@@ -34,8 +35,8 @@ export function chooseRoundType(mode, played, random = Math.random) {
 }
 
 /** One piece is in place at the start, then one more after each interval. */
-export function piecesShown(elapsedMs, pieceCount, { pieceInterval }) {
-  return Math.max(1, Math.min(pieceCount, 1 + Math.floor(elapsedMs / (pieceInterval * 1000))));
+export function piecesShown(elapsedMs, pieceCount) {
+  return Math.max(1, Math.min(pieceCount, 1 + Math.floor(elapsedMs / (PIECE_SECONDS * 1000))));
 }
 
 /** Full points with one piece showing, dropping evenly to the minimum at the last piece. */
@@ -43,8 +44,8 @@ export function puzzlePoints(shown, pieceCount) {
   return shown <= 1 ? MAX_POINTS : pointsFor(shown - 1, pieceCount - 1);
 }
 
-export function puzzleLengthMs(pieceCount, { pieceInterval, finalSeconds }) {
-  return ((pieceCount - 1) * pieceInterval + finalSeconds) * 1000;
+export function puzzleLengthMs(pieceCount, { finalSeconds }) {
+  return ((pieceCount - 1) * PIECE_SECONDS + finalSeconds) * 1000;
 }
 
 /** Piece numbers (left to right, top to bottom) in the order they are placed. */

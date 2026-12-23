@@ -19,7 +19,7 @@ const state = {
   phase: saved?.phase || 'lobby',
   index: saved?.index || 0,
   settings: {
-    rounds: movies.length, mode: 'mix', firstClue: 8, clueInterval: 4, pieceInterval: 4, paintSeconds: 30, finalSeconds: 14,
+    rounds: movies.length, mode: 'mix', firstClue: 8, clueInterval: 4, paintSeconds: 30, finalSeconds: 14,
     ...saved?.settings,
   },
   order: savedOrder(), // which movie each round uses, as positions in the movie list
@@ -203,7 +203,7 @@ function planRound() {
 /** How far this round has got: clues or pieces showing, what an answer is worth, and its length. */
 function shownAt(elapsed) {
   if (isPaint()) return paintStep(elapsed, state.settings);
-  return isPuzzle() ? piecesShown(elapsed, PIECES, state.settings)
+  return isPuzzle() ? piecesShown(elapsed, PIECES)
     : cluesShown(elapsed, movie().clues.length, state.settings);
 }
 function worthNow() {
@@ -238,7 +238,7 @@ async function startRound() {
   startedAt = Date.now();
   shown = shownAt(0);
   state.phase = 'round';
-  if (isPuzzle() && loaded) table.start(scene, state.plan[state.index].seed, state.settings, roundTime);
+  if (isPuzzle() && loaded) table.start(scene, state.plan[state.index].seed, roundTime);
   if (isPaint() && loaded) easel.start(scene, state.plan[state.index].seed, state.settings, roundTime, () => buzz !== null);
   render();
   clearInterval(ticker);
@@ -340,14 +340,13 @@ function renderLobby() {
     item.append(team.name, remove);
     return item;
   }));
-  const { rounds, mode, firstClue, clueInterval, pieceInterval, paintSeconds, finalSeconds } = state.settings;
+  const { rounds, mode, firstClue, clueInterval, paintSeconds, finalSeconds } = state.settings;
   $('setRounds').max = movies.length;
   $('setRounds').value = rounds;
   $('setRounds').disabled = state.index > 0;
   $('setMode').value = mode;
   $('setFirst').value = firstClue;
   $('setInterval').value = clueInterval;
-  $('setPiece').value = pieceInterval;
   $('setPaint').value = paintSeconds;
   $('setFinal').value = finalSeconds;
   $('start').disabled = !state.teams.some((t) => t.clientId !== null);
@@ -443,7 +442,7 @@ function sendStates() {
       scores,
       // Only painting rounds need the buzzer. ms is what is left of the answering time.
       ...(isPaint() && state.phase === 'round' && {
-        buzzer: buzz ? { yours: buzz.token === team.token, name: buzz.name, ms: Math.max(0, BUZZ_SECONDS * 1000 - (Date.now() - buzz.at)) } : { open: true },
+        buzzer: buzz ? { yours: buzz.token === team.token, name: buzz.name, ms: Math.max(0, BUZZ_SECONDS * 1000 - (Date.now() - buzz.at)) } : { open: true, seconds: BUZZ_SECONDS },
       }),
     });
   }
@@ -466,7 +465,6 @@ $('setRounds').onchange = (e) => { state.settings.rounds = clamp(e.target.value,
 $('setMode').onchange = (e) => { state.settings.mode = e.target.value; render(); };
 $('setFirst').onchange = (e) => { state.settings.firstClue = clamp(e.target.value, 2, 60); render(); };
 $('setInterval').onchange = (e) => { state.settings.clueInterval = clamp(e.target.value, 2, 60); render(); };
-$('setPiece').onchange = (e) => { state.settings.pieceInterval = clamp(e.target.value, 2, 60); render(); };
 $('setPaint').onchange = (e) => { state.settings.paintSeconds = clamp(e.target.value, 10, 120); render(); };
 $('setFinal').onchange = (e) => { state.settings.finalSeconds = clamp(e.target.value, 3, 120); render(); };
 $('start').onclick = startRound;

@@ -1,7 +1,7 @@
 // Pure rules for painting rounds: no DOM and no networking, so they are easy to test.
 import { MAX_POINTS } from './game.js';
 
-export const BUZZ_SECONDS = 7;     // to type an answer after buzzing in
+export const BUZZ_SECONDS = 10;    // to type an answer after buzzing in
 export const BUZZ_GRACE_MS = 1000; // for the answer to travel, and for a slow phone
 export const WRONG_BUZZ = -250;
 export const PAINT_STEPS = 80;     // points drop 10 at a time, from 1000 to 200

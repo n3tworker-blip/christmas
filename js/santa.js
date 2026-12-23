@@ -1,7 +1,7 @@
 // The puzzle round's picture: Santa at a holiday table, putting the jigsaw together.
 // Everything is drawn here in SVG and canvas. All positions are in a 1600 x 800 space;
 // CSS turns one unit into var(--u) pixels, so the scene stays sharp at any size.
-import { COLS, ROWS, PIECES, cutPieces, outlinePath, placementOrder, piecesShown, seeded } from './puzzle.js';
+import { COLS, ROWS, PIECES, PIECE_SECONDS, cutPieces, outlinePath, placementOrder, piecesShown, seeded } from './puzzle.js';
 
 const BOARD = { x: 36, y: 70, w: 920, h: 690 };
 const CELL = BOARD.w / COLS;
@@ -279,7 +279,7 @@ export function createSantaTable(root) {
   const leaning = [find('.body'), find('.head')];
   const units = (n) => `calc(var(--u) * ${n.toFixed(2)})`;
 
-  let game = null;      // { image, pieces, order, spots, settings, now }
+  let game = null;      // { image, pieces, order, spots, now }
   let placed = 0;
   let moverShows = '';
   let looping = 0;
@@ -359,9 +359,9 @@ export function createSantaTable(root) {
 
   /** Everything on screen follows from the round clock, so a slow or hidden tab never drifts. */
   function draw(elapsed) {
-    const { order, pieces, spots, settings } = game;
-    const step = settings.pieceInterval * 1000;
-    const count = piecesShown(elapsed, PIECES, settings);
+    const { order, pieces, spots } = game;
+    const step = PIECE_SECONDS * 1000;
+    const count = piecesShown(elapsed, PIECES);
     showPlaced(count);
     const speed = Math.min(1, step / 2600);
     const [reachMs, carryMs, backMs] = [550 * speed, 1100 * speed, 700 * speed];
@@ -420,7 +420,7 @@ export function createSantaTable(root) {
   clear();
   return {
     /** Starts a puzzle. The image must be loaded; it is only ever drawn piece by piece. */
-    start(image, seed, settings, now) {
+    start(image, seed, now) {
       clear();
       const random = seeded(seed);
       const pieces = cutPieces(COLS, ROWS, BOARD.w, BOARD.h, random);
@@ -430,7 +430,7 @@ export function createSantaTable(root) {
         y: 522 + Math.floor(i / 6) * 88 + (random() - 0.5) * 14,
         turn: (random() - 0.5) * 80,
       }));
-      game = { image, pieces, order, spots, settings: { ...settings }, now };
+      game = { image, pieces, order, spots, now };
       pile.innerHTML = spots.map((spot, i) => {
         const piece = pieces[order[i + 1]];
         const d = outlinePath(piece);
