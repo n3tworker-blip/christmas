@@ -10,6 +10,9 @@ const token = saved?.token || Array.from(crypto.getRandomValues(new Uint32Array(
 let net = null;
 let joined = false;
 let round = null;
+let buzzing = 0;     // when the buzzer was hit, until the host answers
+let deadline = 0;    // when the answering time runs out
+let countdown = null;
 
 $('room').value = urlRoom;
 if (saved && (!urlRoom || saved.room === urlRoom)) {
@@ -25,7 +28,7 @@ function notice(text) {
 }
 
 function show(id) {
-  for (const section of ['join', 'wait', 'play']) $(section).hidden = section !== id;
+  for (const section of ['join', 'wait', 'buzz', 'play']) $(section).hidden = section !== id;
 }
 
 function join() {
@@ -64,6 +67,7 @@ function leave(text) {
   net.stop();
   joined = false;
   round = null;
+  stopAnswering();
   notice('');
   $('joinButton').disabled = false;
   $('joinButton').textContent = 'Join game';
@@ -78,7 +82,8 @@ function wait(title, text, scores = []) {
   $('phoneBoard').replaceChildren(...scores.map((team) => {
     const item = document.createElement('li');
     item.classList.toggle('leader', team.rank === 1 && team.score > 0);
-    item.append(...[team.rank, team.name, team.roundPoints ? `+${team.roundPoints}` : '', team.score].map((value) => {
+    item.classList.toggle('lost', team.roundPoints < 0);
+    item.append(...[team.rank, team.name, signed(team.roundPoints), team.score].map((value) => {
       const cell = document.createElement('span');
       cell.textContent = value;
       return cell;
@@ -88,21 +93,65 @@ function wait(title, text, scores = []) {
   show('wait');
 }
 
+const signed = (points) => (points > 0 ? `+${points}` : points || '');
+
+function newRound(s) {
+  if (round === s.round) return;
+  round = s.round;
+  $('guess').value = '';
+  $('feedback').textContent = '';
+}
+
+function drawBuzzer(s) {
+  newRound(s);
+  const label = `Movie ${s.round + 1} of ${s.rounds}`;
+  if (s.buzzer.yours) {
+    buzzing = 0;
+    $('playRound').textContent = label;
+    if (!countdown) {
+      deadline = Date.now() + s.buzzer.ms;
+      countdown = setInterval(countDown, 100);
+    }
+    countDown();
+    if ($('play').hidden) { show('play'); $('guess').focus(); }
+    return;
+  }
+  // Point updates can cross with our buzz. Wait for the host's word before giving up the answer box.
+  if (buzzing && s.buzzer.open && Date.now() - buzzing < 2000) return;
+  stopAnswering();
+  $('buzzRound').textContent = label;
+  $('buzzWorth').textContent = s.buzzer.open ? `Worth ${s.worth} points` : `${s.buzzer.name} buzzed in!`;
+  $('buzzHint').textContent = s.buzzer.open ? 'Hit the buzzer to stop the painting. You get 7 seconds to name the movie. A wrong answer costs 250 points.' : 'Get ready in case they miss.';
+  $('buzzer').disabled = !s.buzzer.open;
+  show('buzz');
+}
+
+function countDown() {
+  const left = Math.max(0, deadline - Date.now());
+  $('playWorth').textContent = `${Math.ceil(left / 1000)} seconds to answer`;
+  // Out of time: whatever has been typed is the answer.
+  if (!left && countdown) { sendGuess($('guess').value.trim()); stopAnswering(); }
+}
+
+function stopAnswering() {
+  clearInterval(countdown);
+  countdown = null;
+  buzzing = 0;
+}
+
 function draw(s) {
   const standing = `${s.score} points, place ${s.rank} of ${s.teams}`;
-  if (s.phase !== 'round') round = null;
+  if (s.phase !== 'round') { round = null; stopAnswering(); }
   if (s.phase === 'lobby') wait('Get ready!', 'Watch the big screen. The game starts soon.');
   else if (s.phase === 'loading') wait('Next movie coming up', 'Eyes on the big screen.');
   else if (s.phase === 'reveal') {
-    wait(s.roundPoints ? `+${s.roundPoints} points!` : 'No points this time', `It was ${s.title}. You have ${standing}.`, s.scores);
+    wait(s.roundPoints ? `${signed(s.roundPoints)} points!` : 'No points this time', `It was ${s.title}. You have ${standing}.`, s.scores);
   } else if (s.phase === 'final') wait(s.rank === 1 && s.score ? 'You won!' : 'Game over', `You finished with ${standing}.`, s.scores);
+  else if (s.roundPoints < 0) { stopAnswering(); wait(`${s.roundPoints} points`, 'That was your try for this round. Watch the big screen.'); }
+  else if (s.buzzer) drawBuzzer(s);
   else if (s.roundPoints) wait(`Correct! +${s.roundPoints}`, 'Waiting for the other teams.');
   else {
-    if (round !== s.round) {
-      round = s.round;
-      $('guess').value = '';
-      $('feedback').textContent = '';
-    }
+    newRound(s);
     $('playRound').textContent = `Movie ${s.round + 1} of ${s.rounds}`;
     $('playWorth').textContent = `Worth ${s.worth} points`;
     if ($('play').hidden) { show('play'); $('guess').focus(); }
@@ -110,11 +159,24 @@ function draw(s) {
 }
 
 $('joinForm').onsubmit = (event) => { event.preventDefault(); join(); };
+$('buzzer').onclick = () => {
+  if (round === null || !net.send({ type: 'buzz', round })) return;
+  buzzing = Date.now();
+  $('guess').value = '';
+  $('feedback').textContent = '';
+  $('playWorth').textContent = 'Buzzing in…';
+  // Phones only open the keyboard straight from a tap, so go to the answer box right away.
+  show('play');
+  $('guess').focus();
+};
+function sendGuess(text) {
+  const sent = net.send({ type: 'guess', round, text });
+  $('feedback').textContent = sent ? '' : 'Not sent. Reconnecting…';
+  return sent;
+}
 $('guessForm').onsubmit = (event) => {
   event.preventDefault();
   const text = $('guess').value.trim();
   if (!text || round === null) return;
-  const sent = net.send({ type: 'guess', round, text });
-  $('feedback').textContent = sent ? '' : 'Not sent. Reconnecting…';
-  if (sent) $('guess').select();
+  if (sendGuess(text)) $('guess').select();
 };

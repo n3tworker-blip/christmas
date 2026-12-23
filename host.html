@@ -5,13 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Holiday Movie Trivia: Host</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="css/style.css?v=20261223-3">
+<link rel="stylesheet" href="css/style.css?v=20261223-4">
 <script type="importmap">
 { "imports": {
-  "./js/net.js": "./js/net.js?v=20261223-3",
-  "./js/game.js": "./js/game.js?v=20261223-3",
-  "./js/puzzle.js": "./js/puzzle.js?v=20261223-3",
-  "./js/santa.js": "./js/santa.js?v=20261223-3"
+  "./js/net.js": "./js/net.js?v=20261223-4",
+  "./js/game.js": "./js/game.js?v=20261223-4",
+  "./js/puzzle.js": "./js/puzzle.js?v=20261223-4",
+  "./js/paint.js": "./js/paint.js?v=20261223-4",
+  "./js/artist.js": "./js/artist.js?v=20261223-4",
+  "./js/santa.js": "./js/santa.js?v=20261223-4"
 } }
 </script>
 </head>
@@ -41,11 +43,13 @@
           <option value="mix">Mix at random</option>
           <option value="clues">Clues only</option>
           <option value="puzzle">Puzzle only</option>
+          <option value="paint">Painting only</option>
         </select></label>
         <label>Seconds before first clue <input id="setFirst" type="number" min="2" max="60"></label>
         <label>Seconds between clues <input id="setInterval" type="number" min="2" max="60"></label>
         <label>Seconds between puzzle pieces <input id="setPiece" type="number" min="2" max="60"></label>
-        <label>Seconds after last clue or piece <input id="setFinal" type="number" min="3" max="120"></label>
+        <label>Seconds to paint the picture <input id="setPaint" type="number" min="10" max="120"></label>
+        <label>Extra seconds once all is shown <input id="setFinal" type="number" min="3" max="120"></label>
       </div>
       <button id="start" class="primary" disabled>Start game</button>
     </div>
@@ -61,6 +65,10 @@
       </div>
     </div>
     <div id="puzzleView" class="santa-table" role="img" aria-label="Santa is putting together a jigsaw puzzle that hints at a movie" hidden></div>
+    <div id="paintView" class="santa-table" hidden>
+      <div id="paintStage" role="img" aria-label="An elf is painting a picture that hints at a movie"></div>
+      <div id="buzzBox" class="buzz-box" role="status" hidden><span id="buzzText"></span><b id="buzzCount"></b></div>
+    </div>
     <div id="timer" class="timer"><i id="timerFill"></i></div>
     <div class="row">
       <span id="solvedCount"></span>
@@ -102,7 +110,7 @@
 </dialog>
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script type="module" src="js/snow.js?v=20261223-3"></script>
-<script type="module" src="js/host.js?v=20261223-3"></script>
+<script type="module" src="js/snow.js?v=20261223-4"></script>
+<script type="module" src="js/host.js?v=20261223-4"></script>
 </body>
 </html>

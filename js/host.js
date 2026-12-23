@@ -1,7 +1,9 @@
 import { createHost } from './net.js';
 import { isCorrect, cluesShown, pointsFor, roundLengthMs, rankTeams, shuffle } from './game.js';
 import { PIECES, MODES, chooseRoundType, piecesShown, puzzlePoints, puzzleLengthMs } from './puzzle.js';
+import { BUZZ_SECONDS, BUZZ_GRACE_MS, WRONG_BUZZ, paintStep, paintPoints, paintLengthMs } from './paint.js';
 import { createSantaTable } from './santa.js';
+import { createEasel } from './artist.js';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'holiday-trivia-host';
@@ -17,7 +19,7 @@ const state = {
   phase: saved?.phase || 'lobby',
   index: saved?.index || 0,
   settings: {
-    rounds: movies.length, mode: 'mix', firstClue: 8, clueInterval: 4, pieceInterval: 4, finalSeconds: 14,
+    rounds: movies.length, mode: 'mix', firstClue: 8, clueInterval: 4, pieceInterval: 4, paintSeconds: 30, finalSeconds: 14,
     ...saved?.settings,
   },
   order: savedOrder(), // which movie each round uses, as positions in the movie list
@@ -39,6 +41,10 @@ let shown = 0;
 let ticker = null;
 let run = 0; // goes up with every round start and restart, so a slow picture cannot start an abandoned round
 let table = null; // Santa's table, drawn the first time it is needed
+let easel = null; // and the elf's easel
+let buzz = null;  // { token, name, at } while a team that buzzed in is answering
+let flash = '';   // short news on the painting, such as a wrong answer
+let flashTimer = 0;
 
 const net = createHost(state.room, {
   onReady() { notice(''); showQr(); },
@@ -95,6 +101,7 @@ function save() {
 
 const movie = () => movies[state.order[state.index]];
 const isPuzzle = () => state.plan[state.index]?.type === 'puzzle';
+const isPaint = () => state.plan[state.index]?.type === 'paint';
 const total = (team) => team.score + team.roundPoints;
 const standings = () => rankTeams(state.teams.map((t) => ({ ...t, score: total(t) })));
 
@@ -104,6 +111,7 @@ function handleMessage(clientId, message) {
   if (message.type === 'join') return join(clientId, message);
   const team = state.teams.find((t) => t.clientId === clientId);
   if (team && message.type === 'guess') guess(team, message);
+  if (team && message.type === 'buzz') buzzIn(team, message);
 }
 
 function join(clientId, message) {
@@ -125,17 +133,55 @@ function join(clientId, message) {
   render();
 }
 
+/** The first buzz stops the painting. Each team gets one try per round. */
+function buzzIn(team, message) {
+  if (state.phase !== 'round' || !isPaint() || message.round !== state.index) return;
+  tick(); // settle the clock, which may also end the round
+  if (state.phase !== 'round') return;
+  if (!buzz && !team.roundPoints) {
+    buzz = { token: team.token, name: team.name, at: Date.now() };
+    setFlash('');
+  }
+  render(); // also tells a team that was too late
+}
+
+function closeBuzz() {
+  // The painting carries on from where it stopped.
+  startedAt += Date.now() - buzz.at;
+  buzz = null;
+}
+
+function wrongBuzz() {
+  const team = state.teams.find((t) => t.token === buzz.token);
+  closeBuzz();
+  if (team) {
+    team.roundPoints = WRONG_BUZZ;
+    setFlash(`Not this time, ${team.name}! ${WRONG_BUZZ} points`);
+  }
+  render();
+  endIfEveryoneSolved();
+}
+
+function setFlash(text) {
+  clearTimeout(flashTimer);
+  flash = text;
+  if (text) flashTimer = setTimeout(() => { flash = ''; if (state.phase === 'round') renderRound(); }, 3000);
+}
+
 function guess(team, message) {
+  if (isPaint() && buzz?.token !== team.token) return;
   if (state.phase !== 'round' || message.round !== state.index || team.roundPoints) return;
   // Settle the clock first so the points match this exact moment.
   tick();
-  if (state.phase !== 'round') return;
+  if (state.phase !== 'round' || team.roundPoints) return;
   const text = String(message.text || '').slice(0, 80);
   if (!isCorrect(text, movie())) {
+    if (isPaint()) return wrongBuzz();
     net.send(team.clientId, { type: 'wrong', text });
     return;
   }
   team.roundPoints = worthNow();
+  if (isPaint()) return endRound(); // only one team can win a painting
   render();
   endIfEveryoneSolved();
 }
@@ -156,26 +202,34 @@ function planRound() {
 
 /** How far this round has got: clues or pieces showing, what an answer is worth, and its length. */
 function shownAt(elapsed) {
+  if (isPaint()) return paintStep(elapsed, state.settings);
   return isPuzzle() ? piecesShown(elapsed, PIECES, state.settings)
     : cluesShown(elapsed, movie().clues.length, state.settings);
 }
 function worthNow() {
+  if (isPaint()) return paintPoints(shown);
   return isPuzzle() ? puzzlePoints(shown, PIECES) : pointsFor(shown, movie().clues.length);
 }
 function roundLength() {
+  if (isPaint()) return paintLengthMs(state.settings);
   return isPuzzle() ? puzzleLengthMs(PIECES, state.settings) : roundLengthMs(movie().clues.length, state.settings);
 }
+
+/** The round's own clock, which stands still while a team that buzzed in is answering. */
+const roundTime = () => (buzz ? buzz.at : Date.now()) - startedAt;
 
 async function startRound() {
   const thisRun = ++run;
   state.teams.forEach((t) => { t.roundPoints = 0; });
   planRound();
   shown = 0;
+  buzz = null;
+  setFlash('');
   state.phase = 'loading';
   render();
   // The clock only starts once the picture is ready to show.
-  // A puzzle's picture stays off the page: Santa's table only draws the placed pieces.
-  const scene = isPuzzle() ? new Image() : $('scene');
+  // The picture stays off the page in puzzles and paintings, which only draw the parts already shown.
+  const scene = isPuzzle() || isPaint() ? new Image() : $('scene');
   scene.src = `images/${movie().image}`;
   let loaded = false;
   try { await scene.decode(); loaded = true; notice(''); }
@@ -184,7 +238,8 @@ async function startRound() {
   startedAt = Date.now();
   shown = shownAt(0);
   state.phase = 'round';
-  if (isPuzzle() && loaded) table.start(scene, state.plan[state.index].seed, state.settings, () => Date.now() - startedAt);
+  if (isPuzzle() && loaded) table.start(scene, state.plan[state.index].seed, state.settings, roundTime);
+  if (isPaint() && loaded) easel.start(scene, state.plan[state.index].seed, state.settings, roundTime, () => buzz !== null);
   render();
   clearInterval(ticker);
   ticker = setInterval(tick, 100);
@@ -192,7 +247,13 @@ async function startRound() {
 
 function tick() {
   if (state.phase !== 'round') return;
-  const elapsed = Date.now() - startedAt;
+  if (buzz) {
+    const wait = Date.now() - buzz.at;
+    $('buzzCount').textContent = secondsLeft();
+    if (wait >= BUZZ_SECONDS * 1000 + BUZZ_GRACE_MS) wrongBuzz();
+    return;
+  }
+  const elapsed = roundTime();
   const length = roundLength();
   if (elapsed >= length) return endRound();
   $('timerFill').style.width = `${100 - (elapsed / length) * 100}%`;
@@ -200,6 +261,8 @@ function tick() {
   if (now !== shown) { shown = now; render(); }
   endIfEveryoneSolved();
 }
+
+const secondsLeft = () => Math.max(0, Math.ceil(BUZZ_SECONDS - (Date.now() - buzz.at) / 1000));
 
 function endIfEveryoneSolved() {
   const playing = state.teams.filter((t) => t.clientId !== null || Date.now() - t.leftAt < REJOIN_MS);
@@ -210,6 +273,8 @@ function endRound() {
   if (state.phase !== 'round') return;
   clearInterval(ticker);
   table?.stop();
+  easel?.stop();
+  buzz = null;
   state.phase = 'reveal';
   render();
 }
@@ -230,6 +295,8 @@ function newGame() {
   run++;
   clearInterval(ticker);
   table?.stop();
+  easel?.stop();
+  buzz = null;
   state.teams.forEach((t) => { t.score = 0; t.roundPoints = 0; });
   state.index = 0;
   state.order = shuffle(state.order);
@@ -273,7 +340,7 @@ function renderLobby() {
     item.append(team.name, remove);
     return item;
   }));
-  const { rounds, mode, firstClue, clueInterval, pieceInterval, finalSeconds } = state.settings;
+  const { rounds, mode, firstClue, clueInterval, pieceInterval, paintSeconds, finalSeconds } = state.settings;
   $('setRounds').max = movies.length;
   $('setRounds').value = rounds;
   $('setRounds').disabled = state.index > 0;
@@ -281,6 +348,7 @@ function renderLobby() {
   $('setFirst').value = firstClue;
   $('setInterval').value = clueInterval;
   $('setPiece').value = pieceInterval;
+  $('setPaint').value = paintSeconds;
   $('setFinal').value = finalSeconds;
   $('start').disabled = !state.teams.some((t) => t.clientId !== null);
   $('start').textContent = state.index > 0 ? `Resume at movie ${state.index + 1}` : 'Start game';
@@ -288,15 +356,25 @@ function renderLobby() {
 
 function renderRound() {
   const puzzle = isPuzzle();
-  $('clueView').hidden = puzzle;
-  $('timer').hidden = puzzle;
+  const paint = isPaint();
+  $('clueView').hidden = puzzle || paint;
+  $('timer').hidden = puzzle || paint;
+  $('paintView').hidden = !paint;
+  if (paint) {
+    easel ||= createEasel($('paintStage'));
+    easel.setPoints(worthNow());
+    $('buzzBox').hidden = !buzz && !flash;
+    $('buzzBox').classList.toggle('answering', buzz !== null);
+    $('buzzText').textContent = buzz ? `${buzz.name} buzzed in!` : flash;
+    $('buzzCount').textContent = buzz ? secondsLeft() : '';
+  }
   $('puzzleView').hidden = !puzzle;
   if (puzzle) {
     table ||= createSantaTable($('puzzleView'));
     table.setPoints(worthNow());
   }
   const { clues } = movie();
-  const count = state.phase === 'round' && !puzzle ? shown : 0;
+  const count = state.phase === 'round' && !puzzle && !paint ? shown : 0;
   $('scene').style.visibility = state.phase === 'round' ? '' : 'hidden';
   const list = $('clues');
   while (list.children.length > count) list.lastChild.remove();
@@ -307,14 +385,19 @@ function renderRound() {
   }
   $('worth').textContent = worthNow();
   const solved = state.teams.filter((t) => t.roundPoints).length;
-  $('solvedCount').textContent = `${solved} of ${state.teams.length} teams have it`;
+  $('solvedCount').textContent = paint
+    ? `Hit the buzzer when you know it!${solved ? ` ${solved} of ${state.teams.length} teams out` : ''}`
+    : `${solved} of ${state.teams.length} teams have it`;
 }
+
+const signed = (points) => (points > 0 ? `+${points}` : points || '');
 
 function board() {
   return standings().map((team) => {
     const item = document.createElement('li');
     item.classList.toggle('leader', team.rank === 1 && team.score > 0);
-    const cells = [team.rank, team.name, team.roundPoints ? `+${team.roundPoints}` : '', team.score];
+    item.classList.toggle('lost', team.roundPoints < 0);
+    const cells = [team.rank, team.name, signed(team.roundPoints), team.score];
     item.append(...cells.map((text) => {
       const cell = document.createElement('span');
       cell.textContent = text;
@@ -358,6 +441,10 @@ function sendStates() {
       teams: ranked.length,
       title: state.phase === 'reveal' ? movie().title : '',
       scores,
+      // Only painting rounds need the buzzer. ms is what is left of the answering time.
+      ...(isPaint() && state.phase === 'round' && {
+        buzzer: buzz ? { yours: buzz.token === team.token, name: buzz.name, ms: Math.max(0, BUZZ_SECONDS * 1000 - (Date.now() - buzz.at)) } : { open: true },
+      }),
     });
   }
 }
@@ -380,6 +467,7 @@ $('setMode').onchange = (e) => { state.settings.mode = e.target.value; render();
 $('setFirst').onchange = (e) => { state.settings.firstClue = clamp(e.target.value, 2, 60); render(); };
 $('setInterval').onchange = (e) => { state.settings.clueInterval = clamp(e.target.value, 2, 60); render(); };
 $('setPiece').onchange = (e) => { state.settings.pieceInterval = clamp(e.target.value, 2, 60); render(); };
+$('setPaint').onchange = (e) => { state.settings.paintSeconds = clamp(e.target.value, 10, 120); render(); };
 $('setFinal').onchange = (e) => { state.settings.finalSeconds = clamp(e.target.value, 3, 120); render(); };
 $('start').onclick = startRound;
 $('endRound').onclick = endRound;

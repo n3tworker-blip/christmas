@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Holiday Movie Trivia</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="css/style.css?v=20261223-3">
+<link rel="stylesheet" href="css/style.css?v=20261223-4">
 <script type="importmap">
 { "imports": {
-  "./js/net.js": "./js/net.js?v=20261223-3"
+  "./js/net.js": "./js/net.js?v=20261223-4"
 } }
 </script>
 </head>
@@ -35,6 +35,13 @@
     <ol id="phoneBoard" class="board" aria-label="Leaderboard" hidden></ol>
   </section>
 
+  <section id="buzz" class="panel buzz" hidden>
+    <p class="muted"><span id="buzzRound"></span> · <b class="teamName"></b></p>
+    <h1 id="buzzWorth"></h1>
+    <button id="buzzer" class="buzzer">BUZZ!</button>
+    <p id="buzzHint" role="status"></p>
+  </section>
+
   <section id="play" class="panel" hidden>
     <p class="muted"><span id="playRound"></span> · <b class="teamName"></b></p>
     <h1 id="playWorth"></h1>
@@ -47,7 +54,7 @@
   </section>
 </main>
 <script src="vendor/peerjs.min.js"></script>
-<script type="module" src="js/snow.js?v=20261223-3"></script>
-<script type="module" src="js/player.js?v=20261223-3"></script>
+<script type="module" src="js/snow.js?v=20261223-4"></script>
+<script type="module" src="js/player.js?v=20261223-4"></script>
 </body>
 </html>
