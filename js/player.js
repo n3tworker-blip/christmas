@@ -121,7 +121,7 @@ function drawBuzzer(s) {
   stopAnswering();
   $('buzzRound').textContent = label;
   $('buzzWorth').textContent = s.buzzer.open ? `Worth ${s.worth} points` : `${s.buzzer.name} buzzed in!`;
-  $('buzzHint').textContent = s.buzzer.open ? 'Hit the buzzer to stop the painting. You get 7 seconds to name the movie. A wrong answer costs 250 points.' : 'Get ready in case they miss.';
+  $('buzzHint').textContent = s.buzzer.open ? `Hit the buzzer to stop the painting. You get ${s.buzzer.seconds} seconds to name the movie. A wrong answer costs 250 points.` : 'Get ready in case they miss.';
   $('buzzer').disabled = !s.buzzer.open;
   show('buzz');
 }

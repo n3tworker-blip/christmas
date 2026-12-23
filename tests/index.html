@@ -31,8 +31,8 @@ const submit = (f, form) => at(f, form).requestSubmit();
 const answer = (f, t) => { at(f, 'guess').value = t; submit(f, 'guessForm'); };
 
 function puzzleRules() {
-  const settings = { pieceInterval: 4, finalSeconds: 14 };
-  check('one piece at first, then one every 4 seconds', [0, 3999, 4000, 7999, 8000, 43999, 44000, 999999].map((ms) => piecesShown(ms, 12, settings)).join() === '1,1,2,2,3,11,12,12');
+  const settings = { finalSeconds: 14 };
+  check('one piece at first, then one every 4 seconds', [0, 3999, 4000, 7999, 8000, 43999, 44000, 999999].map((ms) => piecesShown(ms, 12)).join() === '1,1,2,2,3,11,12,12');
   const points = Array.from({ length: PIECES }, (_, i) => puzzlePoints(i + 1, PIECES));
   check('puzzle points fall 1000 to 200', points[0] === 1000 && points.at(-1) === 200);
   check('puzzle points fall evenly', points.slice(1).every((p, i) => Math.abs(points[i] - p - 800 / 11) <= 1));
@@ -78,7 +78,7 @@ function paintRules() {
   check('painting points fall 1000 to 200 over 30 seconds', [0, 15000, 30000, 99999].map((ms) => paintPoints(paintStep(ms, settings))).join() === '1000,600,200,200');
   check('painting points never rise', Array.from({ length: PAINT_STEPS }, (_, i) => paintPoints(i) > paintPoints(i + 1)).every(Boolean));
   check('painting round lasts 44 seconds', paintLengthMs(settings) === 44000);
-  check('7 seconds to answer, 250 off for a miss', BUZZ_SECONDS === 7 && WRONG_BUZZ === -250);
+  check('10 seconds to answer, 250 off for a miss', BUZZ_SECONDS === 10 && WRONG_BUZZ === -250);
   const path = brushPath(920, 690, seeded(4));
   check('the brush stays near the canvas', path.every((p) => p.x > -40 && p.x < 960 && p.y > -40 && p.y < 730));
   const covered = (part) => {
@@ -169,10 +169,9 @@ async function game() {
 
 async function puzzle() {
   const { host, p1, p2 } = await setUp();
-  check('defaults to a mix with 4 seconds between pieces', at(host, 'setMode').value === 'mix' && at(host, 'setPiece').value === '4');
+  check('defaults to a mix', at(host, 'setMode').value === 'mix');
   await secondJoins(host, p2, 'Elves');
   setting(host, 'setMode', 'puzzle');
-  setting(host, 'setPiece', 3);
   at(host, 'start').click();
   await until('phones can answer', () => canAnswer(p1, p2));
   check('puzzle replaces the clues and countdown', !at(host, 'puzzleView').hidden && at(host, 'clueView').hidden && at(host, 'timer').hidden && at(host, 'clues').children.length === 0);
@@ -283,13 +282,13 @@ async function paint() {
   at(p1, 'buzzer').click(); at(p2, 'buzzer').click();
   await until('only one of two quick buzzes counts', () => [p1, p2].filter((p) => !at(p, 'play').hidden).length === 1 && [p1, p2].filter((p) => at(p, 'buzzer').disabled && !at(p, 'buzz').hidden).length === 1);
   const first = at(p1, 'play').hidden ? p2 : p1;
-  await until('running out of time costs 250', () => text(first, 'waitTitle') === '-250 points', 10000);
+  await until('running out of time costs 250', () => text(first, 'waitTitle') === '-250 points', 14000);
   const other = first === p1 ? p2 : p1;
   await until('the other team gets a turn', () => buzzer(other));
   at(other, 'buzzer').click();
   await sleep(500);
   at(other, 'guess').value = 'a christmas story';
-  await until('typed answers are sent when time runs out', () => !at(host, 'reveal').hidden && text(other, 'waitTitle').startsWith('+'), 10000);
+  await until('typed answers are sent when time runs out', () => !at(host, 'reveal').hidden && text(other, 'waitTitle').startsWith('+'), 14000);
   at(host, 'next').click();
   await until('third round', () => buzzer(p1, p2));
   for (const p of [p1, p2]) { await until('buzzer is open', () => buzzer(p)); at(p, 'buzzer').click(); await sleep(400); answer(p, 'nope'); await sleep(400); }
