@@ -50,8 +50,9 @@ export function isCorrect(guess, movie) {
 }
 
 /** How many clues are visible after this much time. */
-export function cluesShown(elapsedMs, clueCount, intervalSec) {
-  return Math.max(0, Math.min(clueCount, Math.floor(elapsedMs / (intervalSec * 1000))));
+export function cluesShown(elapsedMs, clueCount, { firstClue, clueInterval }) {
+  const sinceFirst = elapsedMs - firstClue * 1000;
+  return Math.max(0, Math.min(clueCount, Math.floor(sinceFirst / (clueInterval * 1000)) + 1));
 }
 
 /** Full points with only the image, dropping evenly to the minimum at the last clue. */
@@ -61,7 +62,19 @@ export function pointsFor(shown, clueCount) {
 }
 
 export function roundLengthMs(clueCount, settings) {
-  return (clueCount * settings.clueInterval + settings.finalSeconds) * 1000;
+  const { firstClue, clueInterval, finalSeconds } = settings;
+  const clueTime = clueCount ? firstClue + (clueCount - 1) * clueInterval : 0;
+  return (clueTime + finalSeconds) * 1000;
+}
+
+/** A new array with the same items in random order. */
+export function shuffle(items, random = Math.random) {
+  const list = [...items];
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
 }
 
 /** Highest score first; tied teams share a rank. */
