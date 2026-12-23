@@ -5,7 +5,8 @@ export const COLS = 4;
 export const ROWS = 3;
 export const PIECES = COLS * ROWS;
 export const MAX_STREAK = 2; // never more than this many rounds of one type in a row
-export const MODES = ['mix', 'clues', 'puzzle'];
+export const TYPES = ['clues', 'puzzle', 'paint'];
+export const MODES = ['mix', ...TYPES];
 
 /** A small repeatable random generator, so a replayed round gets the same puzzle. */
 export function seeded(seed) {
@@ -18,16 +19,18 @@ export function seeded(seed) {
   };
 }
 
-/** 'clues' or 'puzzle' for the next round, given the types already played. */
+/** 'clues', 'puzzle' or 'paint' for the next round, given the types already played. */
 export function chooseRoundType(mode, played, random = Math.random) {
-  if (mode === 'clues' || mode === 'puzzle') return mode;
-  // Everyone should meet Santa early: a game that opens with clues has a puzzle next.
-  if (played.length === 1 && played[0] === 'clues') return 'puzzle';
+  if (TYPES.includes(mode)) return mode;
+  const pick = (types) => types[Math.floor(random() * types.length)];
+  // The first three rounds show off one of each, in any order.
+  const unseen = TYPES.filter((type) => !played.includes(type));
+  if (played.length < TYPES.length && unseen.length) return pick(unseen);
   const recent = played.slice(-MAX_STREAK);
   if (recent.length === MAX_STREAK && recent.every((type) => type === recent[0])) {
-    return recent[0] === 'clues' ? 'puzzle' : 'clues';
+    return pick(TYPES.filter((type) => type !== recent[0]));
   }
-  return random() < 0.5 ? 'clues' : 'puzzle';
+  return pick(TYPES);
 }
 
 /** One piece is in place at the start, then one more after each interval. */
