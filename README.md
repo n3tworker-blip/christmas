@@ -2,7 +2,7 @@
 
 A party game played on one big screen and everyone's phones. An AI-generated scene hints at a movie, clues appear one at a time, and teams race to type the title. The earlier you answer, the more points you get.
 
-**Status:** the core game works, with one movie to develop against. Play at <https://n3tworker-blip.github.io/christmas/host.html>.
+**Status:** the core game works, with 17 movies, nine of them holiday. Play at <https://n3tworker-blip.github.io/christmas/host.html>.
 
 Items marked _(proposed)_ are built as described but have not been confirmed.
 
@@ -10,32 +10,55 @@ Items marked _(proposed)_ are built as described but have not been confirmed.
 
 1. The host opens the **admin page** on the big screen. It shows a QR code and the teams that have joined.
 2. Players scan the code with their phones, enter a **team name**, and land in a waiting room. Each phone is one team _(proposed)_.
-3. The host starts the game.
-4. Each round, the image appears first, then a new clue every 4 seconds. Clues go from hardest to easiest.
+3. The host starts the game. Movies come up in a new random order each game, with no repeats.
+4. Each round is one of two types, picked at random:
+   - **Clues:** the image appears alone for 8 seconds, then a new clue appears every 4 seconds. Clues go from hardest to easiest.
+   - **Puzzle:** Santa sits at a holiday table, putting together a jigsaw of the image. One piece is in place at the start, and he adds another every 7 seconds. There are no clues and no countdown.
 5. Teams type their guess on their phones at any time during the round.
 6. The round ends with the movie title, who got it, and the leaderboard.
 7. After the last movie, the final standings are shown.
 
 ## Round timing and scoring
 
+### Clues round
+
 The 4-second interval and four clues come from the original idea. The points and end time are proposed.
 
 | Time | On screen | Points for a correct answer _(proposed)_ |
 | --- | --- | --- |
 | 0s | Image only | 1000 |
-| 4s | Clue 1 (hardest) | 800 |
-| 8s | Clue 2 | 600 |
-| 12s | Clue 3 | 400 |
-| 16s | Clue 4 (easiest) | 200 |
-| 30s | Round ends, answer revealed | 0 |
+| 8s | Clue 1 (hardest) | 800 |
+| 12s | Clue 2 | 600 |
+| 16s | Clue 3 | 400 |
+| 20s | Clue 4 (easiest) | 200 |
+| 34s | Round ends, answer revealed | 0 |
+
+### Puzzle round
+
+The first piece and the 7-second interval come from the original idea. The 12 pieces (4 across, 3 down), the points, and the end time are proposed.
+
+| Time | On screen | Points for a correct answer _(proposed)_ |
+| --- | --- | --- |
+| 0s | 1 piece | 1000 |
+| 7s | 2 pieces | 927 |
+| 14s | 3 pieces | 855 |
+| … | One more piece every 7 seconds | About 73 fewer each time |
+| 77s | All 12 pieces | 200 |
+| 91s | Round ends, answer revealed | 0 |
+
+Pieces are cut and placed in a different random order each round. Each one lands just as the points drop.
+
+### Rules for both types
 
 Proposed rules:
 
+- There are never more than two rounds of the same type in a row.
 - Teams can keep guessing until they are right. Wrong guesses cost nothing.
 - Points depend on when the server receives the answer, not on the phone's clock.
 - Matching ignores capitalization, punctuation, and a leading "The" or "A". It accepts small typos and listed alternate titles.
 - A round ends early once every team has the answer. A phone that drops out counts as playing for 15 more seconds.
-- The host can change the number of movies, the clue interval, and the time after the last clue in the lobby.
+- The host can change the number of movies, the time before the first clue, the clue interval, the time between puzzle pieces, and the time after the last clue or piece in the lobby.
+- The host can also choose "Mix at random" (the default), "Clues only", or "Puzzle only".
 - With more or fewer than four clues, the points spread evenly from 1000 down to 200.
 
 ## Screens
@@ -43,7 +66,8 @@ Proposed rules:
 | Screen | Device | Shows |
 | --- | --- | --- |
 | Lobby | Big screen | QR code, joined teams, Start button |
-| Round | Big screen | Image on the left, clues appearing on the right, countdown |
+| Clues round | Big screen | Image on the left, clues appearing on the right, countdown |
+| Puzzle round | Big screen | Santa's table with the jigsaw, points now |
 | Reveal | Big screen | Movie title, round results, leaderboard, Next button |
 | Final | Big screen | Winning teams |
 | Join | Phone | Team name entry |
@@ -59,7 +83,7 @@ The layout follows a similar "guess the song" puzzle: scene on the left, four cl
 
 ## Movie content
 
-The plan is 12 to 15 movies, supplied by the project owner. The game plays however many are in `data/movies.json`, in that order. To add one, put its image in `images/` and add an entry:
+The plan is 12 to 15 movies, supplied by the project owner. The game plays however many are in `data/movies.json`, shuffled for each game. To add one, put its image in `images/` and add an entry:
 
 ```json
 {
@@ -92,15 +116,17 @@ GitHub Pages only serves files and cannot run a game server, so **the host's bro
 | `host.html`, `js/host.js` | Big screen: lobby, timer, scoring, leaderboard |
 | `index.html`, `js/player.js` | Phone: join and answer |
 | `js/game.js` | Rules: answer matching, points, ranking |
+| `js/puzzle.js` | Puzzle rules: round type, piece timing, points, jigsaw cuts |
+| `js/santa.js` | Santa's table: the drawing and its animation |
 | `js/net.js` | All networking, kept apart so it can be replaced |
 | `data/movies.json`, `images/` | Movies |
 | `vendor/` | PeerJS 1.5.4 and qrcode-generator 1.4.4, both MIT licensed |
 
 Good to know:
 
-- The host tab must stay open. Refreshing it keeps the room and scores, but a round in progress has to be replayed. Closing it ends the game.
+- The host tab must stay open. Refreshing it keeps the room and scores, but a round in progress has to be replayed. The replay has the same type and the same puzzle. Closing it ends the game.
 - Phones that disconnect rejoin with their team and score.
-- Phones are never sent clues, and only get the title at the reveal. However, `data/movies.json` is a public file on the site, so a determined player could look up the answers.
+- Phones are never sent clues, images, or the round type, and only get the title at the reveal. However, `data/movies.json` is a public file on the site, so a determined player could look up the answers.
 - Connections are set up through PeerJS's free public service, which has no uptime guarantee. If it proves unreliable, `js/net.js` can be moved to a hosted backend.
 
 ## Build order
@@ -120,10 +146,10 @@ python3 -m http.server 8000
 ```
 
 - Host screen: <http://localhost:8000/host.html>. Phones cannot open a localhost address, so use another browser window as a player.
-- Tests: <http://localhost:8000/tests/> checks the rules, then plays full games with a real host page and two phone pages. It needs internet access. Add `?part=rules`, `?part=game`, or `?part=reconnect` to run one part.
+- Tests: <http://localhost:8000/tests/> checks the rules, then plays full games with a real host page and two phone pages. It needs internet access. Add `?part=rules`, `?part=game`, `?part=puzzle`, or `?part=reconnect` to run one part.
 
 ## Open questions
 
 - Which movies?
 - About how many teams will play?
-- Which image generation tool will be used? The first image is a drawn illustration standing in for an AI-generated scene.
+- Which image generation tool will be used? The images are original 3D renders made to look like photos.

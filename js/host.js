@@ -1,5 +1,7 @@
 import { createHost } from './net.js';
-import { isCorrect, cluesShown, pointsFor, roundLengthMs, rankTeams } from './game.js';
+import { isCorrect, cluesShown, pointsFor, roundLengthMs, rankTeams, shuffle } from './game.js';
+import { PIECES, MODES, chooseRoundType, piecesShown, puzzlePoints, puzzleLengthMs } from './puzzle.js';
+import { createSantaTable } from './santa.js';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'holiday-trivia-host';
@@ -14,11 +16,18 @@ const state = {
   room: saved?.room || makeRoomCode(),
   phase: saved?.phase || 'lobby',
   index: saved?.index || 0,
-  settings: saved?.settings || { rounds: movies.length, clueInterval: 4, finalSeconds: 14 },
+  settings: {
+    rounds: movies.length, mode: 'mix', firstClue: 8, clueInterval: 4, pieceInterval: 7, finalSeconds: 14,
+    ...saved?.settings,
+  },
+  order: savedOrder(), // which movie each round uses, as positions in the movie list
+  // One { type, seed } per round started, so replaying a round after a refresh repeats it exactly.
+  plan: saved?.plan || [],
   teams: (saved?.teams || []).map((t) => ({ ...t, clientId: null })),
 };
 state.settings.rounds = clamp(state.settings.rounds, 1, movies.length);
 state.index = clamp(state.index, 0, state.settings.rounds - 1);
+if (!MODES.includes(state.settings.mode)) state.settings.mode = 'mix';
 if (state.phase === 'round' || state.phase === 'loading') {
   // The page was refreshed mid-round: offer to play that round again.
   state.phase = 'lobby';
@@ -28,6 +37,7 @@ if (state.phase === 'round' || state.phase === 'loading') {
 let startedAt = 0;
 let shown = 0;
 let ticker = null;
+let table = null; // Santa's table, drawn the first time it is needed
 
 const net = createHost(state.room, {
   onReady() { notice(''); showQr(); },
@@ -55,6 +65,14 @@ async function loadMovies() {
   }
 }
 
+function savedOrder() {
+  const inOrder = movies.map((_, i) => i);
+  // Keep the saved order only if it still covers every movie exactly once.
+  if (saved?.order?.length === movies.length && inOrder.every((i) => saved.order.includes(i))) return saved.order;
+  // A game already under way in an older version was playing the list from the top.
+  return saved?.index ? inOrder : shuffle(inOrder);
+}
+
 function makeRoomCode() {
   const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ';
   return Array.from(crypto.getRandomValues(new Uint32Array(5)), (n) => letters[n % letters.length]).join('');
@@ -74,7 +92,8 @@ function save() {
   sessionStorage.setItem(SAVE_KEY, JSON.stringify(state));
 }
 
-const movie = () => movies[state.index];
+const movie = () => movies[state.order[state.index]];
+const isPuzzle = () => state.plan[state.index]?.type === 'puzzle';
 const total = (team) => team.score + team.roundPoints;
 const standings = () => rankTeams(state.teams.map((t) => ({ ...t, score: total(t) })));
 
@@ -115,25 +134,54 @@ function guess(team, message) {
     net.send(team.clientId, { type: 'wrong', text });
     return;
   }
-  team.roundPoints = pointsFor(shown, movie().clues.length);
+  team.roundPoints = worthNow();
   render();
   endIfEveryoneSolved();
 }
 
 // ---------- Game flow ----------
 
+/** Picks clues or puzzle for this round, keeping an earlier choice if the round is replayed. */
+function planRound() {
+  const { mode } = state.settings;
+  const planned = state.plan[state.index];
+  if (planned && (mode === 'mix' || mode === planned.type)) return;
+  const [seed, coin] = crypto.getRandomValues(new Uint32Array(2));
+  state.plan = state.plan.slice(0, state.index);
+  const type = chooseRoundType(mode, state.plan.filter(Boolean).map((round) => round.type), () => coin / 2 ** 32);
+  // By position, not push: a game saved by an older version has no plan for its earlier rounds.
+  state.plan[state.index] = { type, seed };
+}
+
+/** How far this round has got: clues or pieces showing, what an answer is worth, and its length. */
+function shownAt(elapsed) {
+  return isPuzzle() ? piecesShown(elapsed, PIECES, state.settings)
+    : cluesShown(elapsed, movie().clues.length, state.settings);
+}
+function worthNow() {
+  return isPuzzle() ? puzzlePoints(shown, PIECES) : pointsFor(shown, movie().clues.length);
+}
+function roundLength() {
+  return isPuzzle() ? puzzleLengthMs(PIECES, state.settings) : roundLengthMs(movie().clues.length, state.settings);
+}
+
 async function startRound() {
   state.teams.forEach((t) => { t.roundPoints = 0; });
+  planRound();
+  shown = 0;
   state.phase = 'loading';
   render();
   // The clock only starts once the picture is ready to show.
-  const scene = $('scene');
+  // A puzzle's picture stays off the page: Santa's table only draws the placed pieces.
+  const scene = isPuzzle() ? new Image() : $('scene');
   scene.src = `images/${movie().image}`;
-  try { await scene.decode(); notice(''); }
+  let loaded = false;
+  try { await scene.decode(); loaded = true; notice(''); }
   catch { notice(`Could not load images/${movie().image}`); }
-  shown = 0;
   startedAt = Date.now();
+  shown = shownAt(0);
   state.phase = 'round';
+  if (isPuzzle() && loaded) table.start(scene, state.plan[state.index].seed, state.settings, () => Date.now() - startedAt);
   render();
   clearInterval(ticker);
   ticker = setInterval(tick, 100);
@@ -141,12 +189,11 @@ async function startRound() {
 
 function tick() {
   if (state.phase !== 'round') return;
-  const { clues } = movie();
   const elapsed = Date.now() - startedAt;
-  const length = roundLengthMs(clues.length, state.settings);
+  const length = roundLength();
   if (elapsed >= length) return endRound();
   $('timerFill').style.width = `${100 - (elapsed / length) * 100}%`;
-  const now = cluesShown(elapsed, clues.length, state.settings.clueInterval);
+  const now = shownAt(elapsed);
   if (now !== shown) { shown = now; render(); }
   endIfEveryoneSolved();
 }
@@ -159,6 +206,7 @@ function endIfEveryoneSolved() {
 function endRound() {
   if (state.phase !== 'round') return;
   clearInterval(ticker);
+  table?.stop();
   state.phase = 'reveal';
   render();
 }
@@ -177,6 +225,8 @@ function next() {
 function playAgain() {
   state.teams.forEach((t) => { t.score = 0; t.roundPoints = 0; });
   state.index = 0;
+  state.order = shuffle(state.order);
+  state.plan = [];
   state.phase = 'lobby';
   render();
 }
@@ -214,19 +264,30 @@ function renderLobby() {
     item.append(team.name, remove);
     return item;
   }));
-  const { rounds, clueInterval, finalSeconds } = state.settings;
+  const { rounds, mode, firstClue, clueInterval, pieceInterval, finalSeconds } = state.settings;
   $('setRounds').max = movies.length;
   $('setRounds').value = rounds;
   $('setRounds').disabled = state.index > 0;
+  $('setMode').value = mode;
+  $('setFirst').value = firstClue;
   $('setInterval').value = clueInterval;
+  $('setPiece').value = pieceInterval;
   $('setFinal').value = finalSeconds;
   $('start').disabled = !state.teams.some((t) => t.clientId !== null);
   $('start').textContent = state.index > 0 ? `Resume at movie ${state.index + 1}` : 'Start game';
 }
 
 function renderRound() {
+  const puzzle = isPuzzle();
+  $('clueView').hidden = puzzle;
+  $('timer').hidden = puzzle;
+  $('puzzleView').hidden = !puzzle;
+  if (puzzle) {
+    table ||= createSantaTable($('puzzleView'));
+    table.setPoints(worthNow());
+  }
   const { clues } = movie();
-  const count = state.phase === 'round' ? shown : 0;
+  const count = state.phase === 'round' && !puzzle ? shown : 0;
   $('scene').style.visibility = state.phase === 'round' ? '' : 'hidden';
   const list = $('clues');
   while (list.children.length > count) list.lastChild.remove();
@@ -235,7 +296,7 @@ function renderRound() {
     item.textContent = clues[list.children.length];
     list.append(item);
   }
-  $('worth').textContent = pointsFor(count, clues.length);
+  $('worth').textContent = worthNow();
   const solved = state.teams.filter((t) => t.roundPoints).length;
   $('solvedCount').textContent = `${solved} of ${state.teams.length} teams have it`;
 }
@@ -277,7 +338,7 @@ function sendStates() {
       phase: state.phase,
       round: state.index,
       rounds: state.settings.rounds,
-      worth: state.phase === 'round' ? pointsFor(shown, movie().clues.length) : 0,
+      worth: state.phase === 'round' ? worthNow() : 0,
       roundPoints: team.roundPoints,
       score: team.score,
       rank: team.rank,
@@ -301,7 +362,10 @@ function showQr() {
 }
 
 $('setRounds').onchange = (e) => { state.settings.rounds = clamp(e.target.value, 1, movies.length); render(); };
+$('setMode').onchange = (e) => { state.settings.mode = e.target.value; render(); };
+$('setFirst').onchange = (e) => { state.settings.firstClue = clamp(e.target.value, 2, 60); render(); };
 $('setInterval').onchange = (e) => { state.settings.clueInterval = clamp(e.target.value, 2, 60); render(); };
+$('setPiece').onchange = (e) => { state.settings.pieceInterval = clamp(e.target.value, 2, 60); render(); };
 $('setFinal').onchange = (e) => { state.settings.finalSeconds = clamp(e.target.value, 3, 120); render(); };
 $('start').onclick = startRound;
 $('endRound').onclick = endRound;

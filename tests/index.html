@@ -3,10 +3,11 @@
 <style>body{font:16px system-ui;margin:1rem}iframe{border:1px solid #999}#host{width:1280px;height:720px}.p{width:390px;height:640px}</style></head>
 <body><h1 id="status">Running…</h1><pre id="log"></pre><div id="frames"></div>
 <script type="module">
-// Three independent parts. ?part=rules, ?part=game or ?part=reconnect runs just one, so they
+// Four independent parts. ?part=rules, ?part=game, ?part=puzzle or ?part=reconnect runs just one, so they
 // can run side by side in separate browser profiles. No part means all of them in turn.
-// The last two use one real host page and two real phone pages over the network.
-import { isCorrect, cluesShown, pointsFor, roundLengthMs, rankTeams } from '../js/game.js';
+// The last three use one real host page and two real phone pages over the network.
+import { isCorrect, cluesShown, pointsFor, roundLengthMs, rankTeams, shuffle } from '../js/game.js';
+import { COLS, ROWS, PIECES, seeded, chooseRoundType, piecesShown, puzzlePoints, puzzleLengthMs, placementOrder, cutPieces, outlinePath } from '../js/puzzle.js';
 const log = (t) => { document.getElementById('log').textContent += t + '\n'; };
 let failed = 0;
 const check = (name, ok) => { if (!ok) failed++; log(`${ok ? 'ok  ' : 'FAIL'} ${name}`); };
@@ -28,7 +29,49 @@ const text = (f, id) => at(f, id).textContent;
 const submit = (f, form) => at(f, form).requestSubmit();
 const answer = (f, t) => { at(f, 'guess').value = t; submit(f, 'guessForm'); };
 
+function puzzleRules() {
+  const settings = { pieceInterval: 7, finalSeconds: 14 };
+  check('one piece at first, then one every 7 seconds', [0, 6999, 7000, 13999, 14000, 76999, 77000, 999999].map((ms) => piecesShown(ms, 12, settings)).join() === '1,1,2,2,3,11,12,12');
+  const points = Array.from({ length: PIECES }, (_, i) => puzzlePoints(i + 1, PIECES));
+  check('puzzle points fall 1000 to 200', points[0] === 1000 && points.at(-1) === 200);
+  check('puzzle points fall evenly', points.slice(1).every((p, i) => Math.abs(points[i] - p - 800 / 11) <= 1));
+  check('puzzle round lasts 91 seconds', puzzleLengthMs(12, settings) === 91000);
+
+  check('round type can be fixed', chooseRoundType('clues', ['clues', 'clues']) === 'clues' && chooseRoundType('puzzle', ['puzzle', 'puzzle']) === 'puzzle');
+  check('either type can come first', chooseRoundType('mix', [], () => 0.1) !== chooseRoundType('mix', [], () => 0.9));
+  const random = seeded(5);
+  const played = [];
+  while (played.length < 2000) played.push(chooseRoundType('mix', played, random));
+  check('never three of a type in a row', !/(c{3}|p{3})/.test(played.map((t) => t[0]).join('')));
+  const share = played.filter((t) => t === 'puzzle').length / played.length;
+  check('both types come up about equally', share > 0.45 && share < 0.55);
+
+  const order = placementOrder(PIECES, seeded(9));
+  check('every piece is placed once', [...order].sort((a, b) => a - b).join() === Array.from({ length: PIECES }, (_, i) => i).join());
+  check('order varies between rounds, but not for one seed', order.join() !== placementOrder(PIECES, seeded(10)).join() && order.join() === placementOrder(PIECES, seeded(9)).join());
+
+  // Outline as sides of three curves: top, right, bottom, left, each going clockwise.
+  const pieces = cutPieces(COLS, ROWS, 880, 660, seeded(3));
+  const side = ({ start, curves }, n) => {
+    const from = n ? curves[n * 3 - 1].slice(4) : start;
+    const list = [...from, ...curves.slice(n * 3, n * 3 + 3).flat()];
+    return Array.from({ length: list.length / 2 }, (_, i) => list.slice(i * 2, i * 2 + 2));
+  };
+  const same = (a, b) => a.flat().join() === [...b].reverse().flat().join();
+  const flat = (points, axis, value) => points.every((p) => Math.abs(p[axis] - value) < 1e-6);
+  const near = (p, dc, dr) => pieces.find((q) => q.col === p.col + dc && q.row === p.row + dr);
+  check('neighbouring pieces share one exact edge', pieces.every((p) => (!near(p, 1, 0) || same(side(p, 1), side(near(p, 1, 0), 3))) && (!near(p, 0, 1) || same(side(p, 2), side(near(p, 0, 1), 0)))));
+  check('inside edges have tabs', pieces.every((p) => !near(p, 1, 0) || !flat(side(p, 1), 0, side(p, 1)[0][0])));
+  check('outside edges are straight', pieces.every((p) => (p.row || flat(side(p, 0), 1, 0)) && (near(p, 0, 1) || flat(side(p, 2), 1, 660)) && (p.col || flat(side(p, 3), 0, 0)) && (near(p, 1, 0) || flat(side(p, 1), 0, 880))));
+  const ctx = new OffscreenCanvas(880, 660).getContext('2d');
+  const shapes = pieces.map((p) => new Path2D(outlinePath(p)));
+  let covered = true;
+  for (let x = 5.5; x < 880; x += 11) for (let y = 5.5; y < 660; y += 11) covered &&= shapes.filter((s) => ctx.isPointInPath(s, x, y)).length === 1;
+  check('pieces cover the picture with no gaps or overlaps', covered);
+}
+
 async function rules() {
+  puzzleRules();
   const movies = await (await fetch('../data/movies.json')).json();
   const m = movies[0];
   for (const g of ['Christmas Vacation', 'christmas vacation!', "National Lampoon's Christmas Vacation", 'Chrismas Vacaton']) check(`accepts "${g}"`, isCorrect(g, m));
@@ -36,8 +79,10 @@ async function rules() {
   check('sequels stay distinct', !isCorrect('Home Alone', { title: 'Home Alone 2' }) && !isCorrect('Home Alone 3', { title: 'Home Alone 2' }));
   check('short titles must be exact', !isCorrect('Elk', { title: 'Elf' }) && isCorrect('elf', { title: 'Elf' }));
   check('points fall 1000 to 200', [0, 1, 2, 3, 4].map((n) => pointsFor(n, 4)).join() === '1000,800,600,400,200');
-  check('clues arrive on time', cluesShown(3999, 4, 4) === 0 && cluesShown(4000, 4, 4) === 1 && cluesShown(99999, 4, 4) === 4);
-  check('round lasts 30 seconds', roundLengthMs(4, { clueInterval: 4, finalSeconds: 14 }) === 30000);
+  check('clues arrive on time', [0, 7999, 8000, 11999, 12000, 16000, 20000, 99999].map((ms) => cluesShown(ms, 4, { firstClue: 8, clueInterval: 4 })).join() === '0,0,1,1,2,3,4,4');
+  check('round lasts 34 seconds', roundLengthMs(4, { firstClue: 8, clueInterval: 4, finalSeconds: 14 }) === 34000);
+  const mixed = shuffle([1, 2, 3, 4, 5, 6, 7, 8]);
+  check('shuffling keeps every movie once', [...mixed].sort().join() === '1,2,3,4,5,6,7,8');
   check('ties share a rank', rankTeams([{ name: 'a', score: 5 }, { name: 'b', score: 9 }, { name: 'c', score: 9 }]).map((t) => t.rank).join() === '1,1,3');
   for (const x of movies) {
     check(`${x.id} has clues and an image`, x.clues.length > 0 && (await fetch(`../images/${x.image}`)).ok);
@@ -49,7 +94,9 @@ async function rules() {
 async function setUp() {
   document.getElementById('frames').replaceChildren();
   localStorage.removeItem('holiday-trivia-team');
-  sessionStorage.removeItem('holiday-trivia-host');
+  // Fix the movie order so the answers below are known.
+  const count = (await (await fetch('../data/movies.json')).json()).length;
+  sessionStorage.setItem('holiday-trivia-host', JSON.stringify({ order: Array.from({ length: count }, (_, i) => i) }));
   const host = await frame('../host.html', 'host');
   await until('host opens a room', () => host.contentDocument.querySelector('#qr svg'));
   const room = text(host, 'roomCode');
@@ -69,6 +116,7 @@ async function secondJoins(host, p2, name) {
   at(p2, 'name').value = name; submit(p2, 'joinForm');
   await until('second team joins', () => text(host, 'teamCount') === '2');
   setting(host, 'setRounds', 1);
+  setting(host, 'setMode', 'clues');
 }
 const canAnswer = (...phones) => phones.every((p) => !at(p, 'play').hidden && text(p, 'playWorth'));
 
@@ -78,6 +126,8 @@ async function game() {
   await until('duplicate name is refused', () => text(p2, 'joinError').includes('taken'));
   await secondJoins(host, p2, 'Elves <b>');
   check('names are not treated as HTML', !host.contentDocument.querySelector('#teamList b'));
+  check('first clue defaults to 8 seconds', at(host, 'setFirst').value === '8');
+  setting(host, 'setFirst', 3);
   setting(host, 'setInterval', 3);
   at(host, 'start').click();
   await until('phones can answer', () => canAnswer(p1, p2));
@@ -94,6 +144,27 @@ async function game() {
   await until('phone shows the title', () => text(p2, 'waitText').includes('Lampoon'));
   at(host, 'next').click();
   await until('winner is announced', () => text(host, 'winner') === 'Reindeer wins!' && text(p1, 'waitTitle') === 'You won!');
+}
+
+async function puzzle() {
+  const { host, p1, p2 } = await setUp();
+  check('defaults to a mix with 7 seconds between pieces', at(host, 'setMode').value === 'mix' && at(host, 'setPiece').value === '7');
+  await secondJoins(host, p2, 'Elves');
+  setting(host, 'setMode', 'puzzle');
+  setting(host, 'setPiece', 3);
+  at(host, 'start').click();
+  await until('phones can answer', () => canAnswer(p1, p2));
+  check('puzzle replaces the clues and countdown', !at(host, 'puzzleView').hidden && at(host, 'clueView').hidden && at(host, 'timer').hidden && at(host, 'clues').children.length === 0);
+  check('the whole picture is not on the page', ![...host.contentDocument.images].some((img) => img.getAttribute('src')));
+  check('phones cannot tell the round type or title', !/puzzle|piece|lampoon/i.test(p1.contentDocument.body.innerText));
+  answer(p1, 'christmas vacation');
+  await until('answer with one piece earns 1000', () => text(p1, 'waitTitle').includes('+1000'));
+  await until('points drop with the next piece', () => text(p2, 'playWorth').includes('927'));
+  await reload(p2);
+  await until('phone rejoins mid-puzzle', () => canAnswer(p2));
+  answer(p2, 'christmas vacation');
+  await until('puzzle ends once everyone has it', () => !at(host, 'reveal').hidden);
+  await until('phone shows the title', () => text(p2, 'waitText').includes('Lampoon'));
 }
 
 async function reconnect() {
@@ -120,7 +191,7 @@ async function reconnect() {
   await until('both phones reconnect by themselves', () => text(p1, 'waitTitle') === 'Get ready!' && text(p2, 'waitTitle') === 'Get ready!', 30000);
 }
 
-const parts = { rules, game, reconnect };
+const parts = { rules, game, puzzle, reconnect };
 const only = new URLSearchParams(location.search).get('part');
 try {
   for (const name of only ? [only] : Object.keys(parts)) { log(`-- ${name}`); await parts[name](); }

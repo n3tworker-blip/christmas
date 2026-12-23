@@ -33,7 +33,7 @@ button { font: inherit; font-weight: 600; cursor: pointer; border: 0; border-rad
 .primary:hover:not(:disabled) { background: #96161f; }
 button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-input { font: inherit; color: var(--ink); background: #fff; border: 2px solid #b9b7a6; border-radius: 10px; padding: .6rem .75rem; }
+input, select { font: inherit; color: var(--ink); background: #fff; border: 2px solid #b9b7a6; border-radius: 10px; padding: .6rem .75rem; }
 
 /* Host */
 .bar { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 3vw; font-size: 1.2rem; }
@@ -52,7 +52,8 @@ input { font: inherit; color: var(--ink); background: #fff; border: 2px solid #b
 .teams button { background: none; padding: .1rem .5rem; }
 .settings { display: grid; gap: .4rem; margin: 1rem 0; }
 .settings label { display: flex; justify-content: space-between; align-items: center; }
-.settings input { width: 5.5rem; padding: .3rem .6rem; }
+.settings input, .settings select { width: 5.5rem; padding: .3rem .6rem; }
+.settings select { width: auto; }
 
 .round { display: grid; grid-template-rows: 1fr auto auto; gap: 1.5vh; }
 .puzzle { display: grid; grid-template-columns: 58fr 42fr; border-radius: 18px; overflow: hidden; box-shadow: 0 14px 40px #0008; background: #2f7a5e; min-height: 0; }
@@ -62,6 +63,20 @@ input { font: inherit; color: var(--ink); background: #fff; border: 2px solid #b
 .clues li { animation: arrive .5s ease-out; }
 @keyframes arrive { from { opacity: 0; transform: translateY(14px); } }
 .worth { margin-top: auto; font-size: 1.4rem; } .worth b { font-size: 2.6rem; color: var(--gold); font-variant-numeric: tabular-nums; }
+/* Santa's table: one unit (--u) is 1/1600 of the scene's width, or 1/800 of its height if that is tighter. */
+.santa-table { container-type: size; grid-row: 1; position: relative; min-height: 220px; border-radius: 18px; overflow: hidden; background: #3a2118; box-shadow: 0 14px 40px #0008; }
+.stage { --u: min(100cqw / 1600, 100cqh / 800); position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 1600); height: calc(var(--u) * 800); transform: translate(-50%, -50%); }
+.stage > * { position: absolute; }
+.layer { inset: 0; width: 100%; height: 100%; overflow: visible; will-change: transform; }
+.stage .body, .stage .head { transform-origin: 81% 45%; }
+.jigsaw { left: 2.25%; top: 8.75%; width: 57.5%; height: 86.25%; filter: drop-shadow(calc(var(--u) * 3) calc(var(--u) * 5) calc(var(--u) * 4) #0009); }
+.mover { left: 0; top: 0; width: 23%; height: 46%; visibility: hidden; will-change: transform; }
+.hand { left: calc(var(--u) * -60); top: calc(var(--u) * -90); width: 13.75%; height: 22.5%; overflow: visible; transform-origin: calc(var(--u) * 60) calc(var(--u) * 90); will-change: transform; }
+.tag text { font-family: Georgia, "Times New Roman", serif; fill: #1d2a25; }
+.tag .points { font-size: 66px; font-weight: 700; fill: #b3202a; font-variant-numeric: lining-nums tabular-nums; }
+.tag .unit { font-size: 27px; }
+.flame { transform-box: fill-box; transform-origin: 50% 70%; animation: flicker 1.7s infinite alternate ease-in-out; }
+@keyframes flicker { from { transform: scale(.92, 1); } 40% { transform: scale(1.06, .95); } to { transform: scale(1, 1.08); } }
 .timer { height: 14px; background: #0006; border-radius: 7px; overflow: hidden; }
 .timer i { display: block; height: 100%; background: var(--gold); }
 .row { display: flex; justify-content: space-between; align-items: center; font-size: 1.3rem; }
@@ -81,4 +96,4 @@ input { font: inherit; color: var(--ink); background: #fff; border: 2px solid #b
 .phone input { width: 100%; font-size: 1.3rem; font-weight: 400; }
 #room { text-transform: uppercase; letter-spacing: .15em; }
 
-@media (prefers-reduced-motion: reduce) { .lights i, .clues li { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .lights i, .clues li, .flame { animation: none; } }

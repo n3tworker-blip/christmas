@@ -6,12 +6,222 @@
       "Christmas Vacation",
       "Lampoon's Christmas Vacation"
     ],
-    "image": "001.svg",
+    "image": "001.jpg",
     "clues": [
       "The bigger the plans, the bigger the disaster.",
       "A house packed with in-laws tests one father's cheer.",
       "25,000 twinkle lights go up, and not one turns on.",
       "Clark Griswold is counting on a bonus and gets a jelly club membership."
+    ]
+  },
+  {
+    "id": "002",
+    "title": "A Christmas Story",
+    "alternateTitles": [],
+    "image": "002.jpg",
+    "clues": [
+      "One wish, and every grown-up answers with the same warning.",
+      "A schoolyard dare ends with a tongue stuck to a frozen flagpole.",
+      "Dad's \"major award\" arrives in a crate marked FRAGILE.",
+      "Ralphie wants a Red Ryder BB gun, but he'll shoot his eye out."
+    ]
+  },
+  {
+    "id": "003",
+    "title": "Die Hard",
+    "alternateTitles": [],
+    "image": "003.jpg",
+    "clues": [
+      "One man spoils a very expensive evening for a dozen others.",
+      "An office party on the 30th floor gets some uninvited guests.",
+      "A barefoot New York cop crawls through air vents in Los Angeles.",
+      "John McClane takes on Hans Gruber at Nakatomi Plaza."
+    ]
+  },
+  {
+    "id": "004",
+    "title": "Home Alone",
+    "alternateTitles": [],
+    "image": "004.jpg",
+    "clues": [
+      "Be careful what you wish for at bedtime.",
+      "A headcount goes wrong on the way to the airport.",
+      "Paint cans, toy cars and a hot doorknob defend one address.",
+      "Kevin McCallister takes on the Wet Bandits."
+    ]
+  },
+  {
+    "id": "005",
+    "title": "The Nightmare Before Christmas",
+    "alternateTitles": [
+      "Nightmare Before Christmas"
+    ],
+    "image": "005.jpg",
+    "clues": [
+      "A celebrity gets bored of being the best at his job.",
+      "Two holidays collide when one town borrows the other's big night.",
+      "Presents arrive with teeth, delivered by a coffin-shaped sleigh.",
+      "Jack Skellington, the Pumpkin King, falls for Sally."
+    ]
+  },
+  {
+    "id": "006",
+    "title": "The Santa Clause",
+    "alternateTitles": [
+      "Santa Clause"
+    ],
+    "image": "006.jpg",
+    "clues": [
+      "Read the fine print before you try on someone's clothes.",
+      "A divorced dad gains weight, a white beard and a new career.",
+      "A fall from the roof leaves a red suit with no owner.",
+      "Tim Allen plays Scott Calvin, who has to take over the sleigh."
+    ]
+  },
+  {
+    "id": "007",
+    "title": "How the Grinch Stole Christmas",
+    "alternateTitles": [
+      "The Grinch",
+      "Grinch",
+      "Dr. Seuss' How the Grinch Stole Christmas"
+    ],
+    "image": "007.jpg",
+    "clues": [
+      "A noise complaint gets badly out of hand.",
+      "A grump on a mountain plans the biggest burglary in town.",
+      "His dog Max gets a single antler and a very heavy sled.",
+      "Jim Carrey turns green to rob the Whos of Whoville."
+    ]
+  },
+  {
+    "id": "008",
+    "title": "Elf",
+    "alternateTitles": [],
+    "image": "008.jpg",
+    "clues": [
+      "A very tall man goes looking for his father.",
+      "He believes in four food groups, and all of them are sugar.",
+      "Raised at the North Pole, he walks to New York City.",
+      "Will Ferrell plays Buddy, who puts syrup on spaghetti."
+    ]
+  },
+  {
+    "id": "009",
+    "title": "The Polar Express",
+    "alternateTitles": [
+      "Polar Express"
+    ],
+    "image": "009.jpg",
+    "clues": [
+      "A boy with doubts gets a late-night invitation.",
+      "Hot chocolate is served, but you'll need a ticket.",
+      "Only those who believe can hear the silver bell.",
+      "Tom Hanks is the conductor on a train to the North Pole."
+    ]
+  },
+  {
+    "id": "010",
+    "title": "Jurassic Park",
+    "alternateTitles": [],
+    "image": "010.jpg",
+    "clues": [
+      "The scientists could, but never asked whether they should.",
+      "A weekend tour of an island goes wrong when the power fails.",
+      "Ancient mosquitoes in amber make the whole attraction possible.",
+      "A T. rex escapes its paddock and chases a Jeep."
+    ]
+  },
+  {
+    "id": "011",
+    "title": "Forrest Gump",
+    "alternateTitles": [],
+    "image": "011.jpg",
+    "clues": [
+      "A stranger at a bus stop has a very long story.",
+      "Ping-pong, shrimp and a cross-country run fill one man's life.",
+      "His mama compared life to a box of chocolates.",
+      "Tom Hanks loves Jenny, and Lieutenant Dan joins him on the boat."
+    ]
+  },
+  {
+    "id": "012",
+    "title": "Toy Story",
+    "alternateTitles": [],
+    "image": "012.jpg",
+    "clues": [
+      "The old favorite gets nervous when a flashier rival moves in.",
+      "Everyone freezes the moment a person enters the room.",
+      "Two rivals must get back to Andy before moving day.",
+      "Woody the cowboy meets Buzz Lightyear."
+    ]
+  },
+  {
+    "id": "013",
+    "title": "Titanic",
+    "alternateTitles": [],
+    "image": "013.jpg",
+    "clues": [
+      "A lucky poker hand turns out to be not so lucky.",
+      "A sketch artist from third class falls for a first-class passenger.",
+      "The band plays on while the lifeboats run out.",
+      "Jack and Rose meet on a ship that hits an iceberg."
+    ]
+  },
+  {
+    "id": "014",
+    "title": "The Matrix",
+    "alternateTitles": [
+      "Matrix"
+    ],
+    "image": "014.jpg",
+    "clues": [
+      "An office worker starts to suspect that nothing is real.",
+      "A ringing telephone is the only way out.",
+      "He must pick between a red pill and a blue one.",
+      "Keanu Reeves is Neo, who learns to dodge bullets."
+    ]
+  },
+  {
+    "id": "015",
+    "title": "Finding Nemo",
+    "alternateTitles": [],
+    "image": "015.jpg",
+    "clues": [
+      "An overprotective dad crosses an ocean to fix one bad day.",
+      "His travel partner can't remember what she said a minute ago.",
+      "A dentist's aquarium in Sydney holds the one he's looking for.",
+      "Marlin the clownfish and Dory search for his missing son."
+    ]
+  },
+  {
+    "id": "016",
+    "title": "The Dark Knight",
+    "alternateTitles": [
+      "Dark Knight"
+    ],
+    "image": "016.jpg",
+    "clues": [
+      "One criminal wants chaos, not money.",
+      "A district attorney lets a coin make his decisions.",
+      "Two ferries each hold the other's detonator.",
+      "Heath Ledger's Joker takes on Batman."
+    ]
+  },
+  {
+    "id": "017",
+    "title": "Top Gun: Maverick",
+    "alternateTitles": [
+      "Top Gun 2",
+      "Top Gun Maverick",
+      "Maverick"
+    ],
+    "image": "017.jpg",
+    "clues": [
+      "An old hand returns to teach a class that doubts him.",
+      "The mission needs a low canyon run and two miracles.",
+      "He has to train the son of his late best friend, Goose.",
+      "Tom Cruise is back in the cockpit, 36 years later."
     ]
   }
 ]
