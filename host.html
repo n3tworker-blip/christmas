@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Holiday Movie Trivia: Host</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="css/style.css?v=20261223-5">
+<link rel="stylesheet" href="css/style.css?v=20261223-6">
 <script type="importmap">
 { "imports": {
-  "./js/net.js": "./js/net.js?v=20261223-5",
-  "./js/game.js": "./js/game.js?v=20261223-5",
-  "./js/puzzle.js": "./js/puzzle.js?v=20261223-5",
-  "./js/paint.js": "./js/paint.js?v=20261223-5",
-  "./js/artist.js": "./js/artist.js?v=20261223-5",
-  "./js/santa.js": "./js/santa.js?v=20261223-5"
+  "./js/net.js": "./js/net.js?v=20261223-6",
+  "./js/game.js": "./js/game.js?v=20261223-6",
+  "./js/puzzle.js": "./js/puzzle.js?v=20261223-6",
+  "./js/paint.js": "./js/paint.js?v=20261223-6",
+  "./js/artist.js": "./js/artist.js?v=20261223-6",
+  "./js/santa.js": "./js/santa.js?v=20261223-6"
 } }
 </script>
 </head>
@@ -38,7 +38,11 @@
       <ul id="teamList" class="teams"></ul>
       <p id="noTeams" class="muted">Waiting for the first team.</p>
       <div class="settings">
-        <label>Movies <input id="setRounds" type="number" min="1"></label>
+        <label>Movies to play <select id="setMovies">
+          <option value="all">All movies</option>
+          <option value="holiday">Holiday movies only</option>
+        </select></label>
+        <label>How many <input id="setRounds" type="number" min="1"></label>
         <label>Round type <select id="setMode">
           <option value="mix">Mix at random</option>
           <option value="clues">Clues only</option>
@@ -109,7 +113,7 @@
 </dialog>
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script type="module" src="js/snow.js?v=20261223-5"></script>
-<script type="module" src="js/host.js?v=20261223-5"></script>
+<script type="module" src="js/snow.js?v=20261223-6"></script>
+<script type="module" src="js/host.js?v=20261223-6"></script>
 </body>
 </html>

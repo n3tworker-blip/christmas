@@ -6,6 +6,7 @@
       "Christmas Vacation",
       "Lampoon's Christmas Vacation"
     ],
+    "holiday": true,
     "image": "001.jpg",
     "clues": [
       "The bigger the plans, the bigger the disaster.",
@@ -18,6 +19,7 @@
     "id": "002",
     "title": "A Christmas Story",
     "alternateTitles": [],
+    "holiday": true,
     "image": "002.jpg",
     "clues": [
       "One wish, and every grown-up answers with the same warning.",
@@ -30,6 +32,7 @@
     "id": "003",
     "title": "Die Hard",
     "alternateTitles": [],
+    "holiday": true,
     "image": "003.jpg",
     "clues": [
       "One man spoils a very expensive evening for a dozen others.",
@@ -42,6 +45,7 @@
     "id": "004",
     "title": "Home Alone",
     "alternateTitles": [],
+    "holiday": true,
     "image": "004.jpg",
     "clues": [
       "Be careful what you wish for at bedtime.",
@@ -56,6 +60,7 @@
     "alternateTitles": [
       "Nightmare Before Christmas"
     ],
+    "holiday": true,
     "image": "005.jpg",
     "clues": [
       "A celebrity gets bored of being the best at his job.",
@@ -70,6 +75,7 @@
     "alternateTitles": [
       "Santa Clause"
     ],
+    "holiday": true,
     "image": "006.jpg",
     "clues": [
       "Read the fine print before you try on someone's clothes.",
@@ -86,6 +92,7 @@
       "Grinch",
       "Dr. Seuss' How the Grinch Stole Christmas"
     ],
+    "holiday": true,
     "image": "007.jpg",
     "clues": [
       "A noise complaint gets badly out of hand.",
@@ -98,6 +105,7 @@
     "id": "008",
     "title": "Elf",
     "alternateTitles": [],
+    "holiday": true,
     "image": "008.jpg",
     "clues": [
       "A very tall man goes looking for his father.",
@@ -112,6 +120,7 @@
     "alternateTitles": [
       "Polar Express"
     ],
+    "holiday": true,
     "image": "009.jpg",
     "clues": [
       "A boy with doubts gets a late-night invitation.",
@@ -124,6 +133,7 @@
     "id": "010",
     "title": "Jurassic Park",
     "alternateTitles": [],
+    "holiday": false,
     "image": "010.jpg",
     "clues": [
       "The scientists could, but never asked whether they should.",
@@ -136,6 +146,7 @@
     "id": "011",
     "title": "Forrest Gump",
     "alternateTitles": [],
+    "holiday": false,
     "image": "011.jpg",
     "clues": [
       "A stranger at a bus stop has a very long story.",
@@ -148,6 +159,7 @@
     "id": "012",
     "title": "Toy Story",
     "alternateTitles": [],
+    "holiday": false,
     "image": "012.jpg",
     "clues": [
       "The old favorite gets nervous when a flashier rival moves in.",
@@ -160,6 +172,7 @@
     "id": "013",
     "title": "Titanic",
     "alternateTitles": [],
+    "holiday": false,
     "image": "013.jpg",
     "clues": [
       "A lucky poker hand turns out to be not so lucky.",
@@ -174,6 +187,7 @@
     "alternateTitles": [
       "Matrix"
     ],
+    "holiday": false,
     "image": "014.jpg",
     "clues": [
       "An office worker starts to suspect that nothing is real.",
@@ -186,6 +200,7 @@
     "id": "015",
     "title": "Finding Nemo",
     "alternateTitles": [],
+    "holiday": false,
     "image": "015.jpg",
     "clues": [
       "An overprotective dad crosses an ocean to fix one bad day.",
@@ -200,6 +215,7 @@
     "alternateTitles": [
       "Dark Knight"
     ],
+    "holiday": false,
     "image": "016.jpg",
     "clues": [
       "One criminal wants chaos, not money.",
@@ -216,12 +232,97 @@
       "Top Gun Maverick",
       "Maverick"
     ],
+    "holiday": false,
     "image": "017.jpg",
     "clues": [
       "An old hand returns to teach a class that doubts him.",
       "The mission needs a low canyon run and two miracles.",
       "He has to train the son of his late best friend, Goose.",
       "Tom Cruise is back in the cockpit, 36 years later."
+    ]
+  },
+  {
+    "id": "018",
+    "title": "It's a Wonderful Life",
+    "alternateTitles": [
+      "Its a Wonderful Life"
+    ],
+    "holiday": true,
+    "image": "018.jpg",
+    "clues": [
+      "One man sees how much a town would miss him.",
+      "A bank run is stopped with honeymoon money.",
+      "Whenever a bell rings, an angel gets his wings.",
+      "Clarence the angel helps George Bailey in Bedford Falls."
+    ]
+  },
+  {
+    "id": "019",
+    "title": "Gremlins",
+    "alternateTitles": [],
+    "holiday": true,
+    "image": "019.jpg",
+    "clues": [
+      "A Christmas gift comes with three strict rules.",
+      "A small town's holiday goes wrong after one spilled drink.",
+      "Never feed them after midnight.",
+      "Gizmo the Mogwai multiplies when he gets wet."
+    ]
+  },
+  {
+    "id": "020",
+    "title": "Scrooged",
+    "alternateTitles": [],
+    "holiday": true,
+    "image": "020.jpg",
+    "clues": [
+      "A cold-hearted boss gets three visitors he can't fire.",
+      "A TV network plans a live Christmas Eve show.",
+      "One of his ghostly guides drives a New York taxi.",
+      "Bill Murray plays TV executive Frank Cross in a modern Dickens tale."
+    ]
+  },
+  {
+    "id": "021",
+    "title": "Miracle on 34th Street",
+    "alternateTitles": [
+      "Miracle on Thirty Fourth Street",
+      "Miracle on 34th St",
+      "Miracle on 34th"
+    ],
+    "holiday": true,
+    "image": "021.jpg",
+    "clues": [
+      "A judge has to rule on something every child already knows.",
+      "A department store hires the most convincing man for the job.",
+      "A little girl wishes for a house, a dad and a baby brother.",
+      "Kris Kringle goes on trial to prove he is Santa Claus."
+    ]
+  },
+  {
+    "id": "022",
+    "title": "Jingle All the Way",
+    "alternateTitles": [],
+    "holiday": true,
+    "image": "022.jpg",
+    "clues": [
+      "A forgotten promise turns Christmas Eve into a race.",
+      "Two fathers fight over the last one in the store.",
+      "A mailman and a mattress salesman both want a Turbo Man.",
+      "Arnold Schwarzenegger hunts for the year's hottest toy."
+    ]
+  },
+  {
+    "id": "023",
+    "title": "Love Actually",
+    "alternateTitles": [],
+    "holiday": true,
+    "image": "023.jpg",
+    "clues": [
+      "Many London stories cross in the weeks before Christmas.",
+      "An aging rocker hopes for a holiday number one.",
+      "A man at the door says it all with large cards.",
+      "Hugh Grant plays a Prime Minister who dances through Downing Street."
     ]
   }
 ]
