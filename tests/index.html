@@ -3,7 +3,7 @@
 <style>body{font:16px system-ui;margin:1rem}iframe{border:1px solid #999}#host{width:1280px;height:720px}.p{width:390px;height:640px}</style></head>
 <body><h1 id="status">Running…</h1><pre id="log"></pre><div id="frames"></div>
 <script type="module">
-// Six independent parts. ?part=rules, game, puzzle, reconnect, restart or paint runs just one, so they
+// Seven independent parts. ?part=rules, game, puzzle, reconnect, restart, paint or holiday runs just one, so they
 // can run side by side in separate browser profiles. No part means all of them in turn.
 // All but rules use one real host page and two real phone pages over the network.
 import { isCorrect, cluesShown, pointsFor, roundLengthMs, rankTeams, shuffle } from '../js/game.js';
@@ -95,6 +95,9 @@ async function rules() {
   paintRules();
   const movies = await (await fetch('../data/movies.json')).json();
   const m = movies[0];
+  const names = movies.flatMap((x) => [x.title, ...x.alternateTitles].map((name) => [name, x]));
+  check('every title is accepted for its own movie only', names.every(([name, x]) => movies.every((y) => isCorrect(name, y) === (x === y))));
+  check('every movie says whether it is a holiday one', movies.every((x) => typeof x.holiday === 'boolean'));
   for (const g of ['Christmas Vacation', 'christmas vacation!', "National Lampoon's Christmas Vacation", 'Chrismas Vacaton']) check(`accepts "${g}"`, isCorrect(g, m));
   for (const g of ['', 'the', 'Vacation', 'Christmas', 'White Christmas']) check(`rejects "${g}"`, !isCorrect(g, m));
   check('sequels stay distinct', !isCorrect('Home Alone', { title: 'Home Alone 2' }) && !isCorrect('Home Alone 3', { title: 'Home Alone 2' }));
@@ -185,6 +188,35 @@ async function puzzle() {
   answer(p2, 'christmas vacation');
   await until('puzzle ends once everyone has it', () => !at(host, 'reveal').hidden);
   await until('phone shows the title', () => text(p2, 'waitText').includes('Lampoon'));
+}
+
+async function holiday() {
+  const { host, p1, p2 } = await setUp();
+  const movies = await (await fetch('../data/movies.json')).json();
+  const festive = movies.filter((x) => x.holiday);
+  check('all movies are played by default', at(host, 'setMovies').value === 'all' && at(host, 'setRounds').value === String(movies.length));
+  await secondJoins(host, p2, 'Elves');
+  setting(host, 'setRounds', movies.length);
+  setting(host, 'setMovies', 'holiday');
+  check('the count follows the holiday list', at(host, 'setRounds').value === String(festive.length) && at(host, 'setRounds').max === String(festive.length));
+  at(host, 'start').click();
+  const seen = [];
+  for (let i = 0; i < festive.length; i++) {
+    // The phones still show the last round until the new picture has loaded.
+    await until(`round ${i + 1}`, () => canAnswer(p1, p2) && text(p1, 'playRound').startsWith(`Movie ${i + 1} of`));
+    at(host, 'endRound').click();
+    seen.push(text(host, 'answer'));
+    at(host, 'next').click();
+  }
+  log(`     played: ${seen.join(', ')}`);
+  check('every holiday movie came up once, and nothing else', [...seen].sort().join() === festive.map((x) => x.title).sort().join());
+  await until('then the game is over', () => !at(host, 'final').hidden);
+  at(host, 'again').click();
+  setting(host, 'setMovies', 'all');
+  check('switching back brings every movie back', at(host, 'setRounds').value === String(movies.length));
+  setting(host, 'setRounds', 5);
+  setting(host, 'setMovies', 'holiday');
+  check('a chosen number is kept', at(host, 'setRounds').value === '5');
 }
 
 async function reconnect() {
@@ -295,7 +327,7 @@ async function paint() {
   await until('the round ends when every team has missed', () => !at(host, 'reveal').hidden);
 }
 
-const parts = { rules, game, puzzle, reconnect, restart, paint };
+const parts = { rules, game, puzzle, reconnect, restart, paint, holiday };
 const only = new URLSearchParams(location.search).get('part');
 try {
   for (const name of only ? [only] : Object.keys(parts)) { log(`-- ${name}`); await parts[name](); }

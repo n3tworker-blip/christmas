@@ -2,7 +2,7 @@
 
 A party game played on one big screen and everyone's phones. An AI-generated scene hints at a movie, clues appear one at a time, and teams race to type the title. The earlier you answer, the more points you get.
 
-**Status:** the core game works, with 17 movies, nine of them holiday. Play at <https://n3tworker-blip.github.io/christmas/host.html>.
+**Status:** the core game works, with 23 movies, 15 of them holiday. Play at <https://n3tworker-blip.github.io/christmas/host.html>.
 
 Items marked _(proposed)_ are built as described but have not been confirmed.
 
@@ -70,7 +70,7 @@ Proposed rules:
 - Points depend on when the server receives the answer, not on the phone's clock.
 - Matching ignores capitalization, punctuation, and a leading "The" or "A". It accepts small typos and listed alternate titles.
 - A round ends early once every team has the answer. A phone that drops out counts as playing for 15 more seconds.
-- The host can change the number of movies, the time before the first clue, the clue interval, the painting time, and the extra time once everything is shown in the lobby.
+- The host can choose all movies or holiday movies only, and change the number of movies, the time before the first clue, the clue interval, the painting time, and the extra time once everything is shown in the lobby.
 - The host can also choose "Mix at random" (the default), "Clues only", or "Puzzle only".
 - With more or fewer than four clues, the points spread evenly from 1000 down to 200.
 
@@ -96,13 +96,14 @@ The layout follows a similar "guess the song" puzzle: scene on the left, four cl
 
 ## Movie content
 
-The plan is 12 to 15 movies, supplied by the project owner. The game plays however many are in `data/movies.json`, shuffled for each game. To add one, put its image in `images/` and add an entry:
+The lobby can play all movies or holiday movies only. The game plays however many are in `data/movies.json`, shuffled for each game. To add one, put its image in `images/` and add an entry:
 
 ```json
 {
   "id": "001",
   "title": "Example Movie",
   "alternateTitles": [],
+  "holiday": true,
   "image": "001.jpg",
   "clues": ["Hardest", "Harder", "Easier", "Easiest"]
 }
@@ -160,7 +161,7 @@ python3 -m http.server 8000
 ```
 
 - Host screen: <http://localhost:8000/host.html>. Phones cannot open a localhost address, so use another browser window as a player.
-- Tests: <http://localhost:8000/tests/> checks the rules, then plays full games with a real host page and two phone pages. It needs internet access. Add `?part=rules`, `?part=game`, `?part=puzzle`, `?part=reconnect`, `?part=restart`, or `?part=paint` to run one part.
+- Tests: <http://localhost:8000/tests/> checks the rules, then plays full games with a real host page and two phone pages. It needs internet access. Add `?part=rules`, `?part=game`, `?part=puzzle`, `?part=reconnect`, `?part=restart`, `?part=paint`, or `?part=holiday` to run one part.
 
 ## Publishing changes
 

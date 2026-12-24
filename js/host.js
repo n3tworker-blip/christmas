@@ -19,7 +19,7 @@ const state = {
   phase: saved?.phase || 'lobby',
   index: saved?.index || 0,
   settings: {
-    rounds: movies.length, mode: 'mix', firstClue: 8, clueInterval: 4, paintSeconds: 30, finalSeconds: 14,
+    rounds: movies.length, movies: 'all', mode: 'mix', firstClue: 8, clueInterval: 4, paintSeconds: 30, finalSeconds: 14,
     ...saved?.settings,
   },
   order: savedOrder(), // which movie each round uses, as positions in the movie list
@@ -27,7 +27,8 @@ const state = {
   plan: saved?.plan || [],
   teams: (saved?.teams || []).map((t) => ({ ...t, clientId: null })),
 };
-state.settings.rounds = clamp(state.settings.rounds, 1, movies.length);
+if (!['all', 'holiday'].includes(state.settings.movies)) state.settings.movies = 'all';
+state.settings.rounds = clamp(state.settings.rounds, 1, playing().length);
 state.index = clamp(state.index, 0, state.settings.rounds - 1);
 if (!MODES.includes(state.settings.mode)) state.settings.mode = 'mix';
 if (state.phase === 'round' || state.phase === 'loading') {
@@ -72,6 +73,11 @@ async function loadMovies() {
   }
 }
 
+/** Positions in the movie list, in playing order, for the chosen set of movies. */
+function playing() {
+  return state.settings.movies === 'holiday' ? state.order.filter((i) => movies[i].holiday) : state.order;
+}
+
 function savedOrder() {
   const inOrder = movies.map((_, i) => i);
   // Keep the saved order only if it still covers every movie exactly once.
@@ -99,7 +105,7 @@ function save() {
   sessionStorage.setItem(SAVE_KEY, JSON.stringify(state));
 }
 
-const movie = () => movies[state.order[state.index]];
+const movie = () => movies[playing()[state.index]];
 const isPuzzle = () => state.plan[state.index]?.type === 'puzzle';
 const isPaint = () => state.plan[state.index]?.type === 'paint';
 const total = (team) => team.score + team.roundPoints;
@@ -341,7 +347,9 @@ function renderLobby() {
     return item;
   }));
   const { rounds, mode, firstClue, clueInterval, paintSeconds, finalSeconds } = state.settings;
-  $('setRounds').max = movies.length;
+  $('setMovies').value = state.settings.movies;
+  $('setMovies').disabled = state.index > 0;
+  $('setRounds').max = playing().length;
   $('setRounds').value = rounds;
   $('setRounds').disabled = state.index > 0;
   $('setMode').value = mode;
@@ -461,7 +469,14 @@ function showQr() {
   }
 }
 
-$('setRounds').onchange = (e) => { state.settings.rounds = clamp(e.target.value, 1, movies.length); render(); };
+$('setRounds').onchange = (e) => { state.settings.rounds = clamp(e.target.value, 1, playing().length); render(); };
+$('setMovies').onchange = (e) => {
+  // Playing every movie stays "every movie" when the set changes size.
+  const everyMovie = state.settings.rounds === playing().length;
+  state.settings.movies = e.target.value;
+  state.settings.rounds = everyMovie ? playing().length : Math.min(state.settings.rounds, playing().length);
+  render();
+};
 $('setMode').onchange = (e) => { state.settings.mode = e.target.value; render(); };
 $('setFirst').onchange = (e) => { state.settings.firstClue = clamp(e.target.value, 2, 60); render(); };
 $('setInterval').onchange = (e) => { state.settings.clueInterval = clamp(e.target.value, 2, 60); render(); };
